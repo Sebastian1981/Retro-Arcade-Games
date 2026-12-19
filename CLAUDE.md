@@ -34,13 +34,21 @@ Später Portfolio-Baustein auf der persönlichen Webseite. Eigener Flavor: Physi
 |---|---|---|---|
 | 1 | Gitterbrecher (Breakout-Prinzip) | `games/breakout` | veröffentlicht, auch auf dem Handy getestet; Levels 3–5 noch ungetestet |
 | 2 | Impulsduell (Pong-Prinzip) | `games/pong` | `SPEC.md` freigegeben; Schritte 1–4 von 7 erledigt (beide Schläger spielen, Physik mit Tests), noch nicht auf der Startseite verlinkt |
-| 3–5 | Vorschlag: Lunar Lander, Asteroids, Snake | – | Auswahl und Reihenfolge noch nicht endgültig |
+| 3 | Sinkflug (Lunar-Lander-Prinzip) | `games/lander` | `SPEC.md` als Entwurf, wartet auf Abnahme |
+| 4 | Trümmerfeld (Asteroids-Prinzip) | `games/asteroids` | `SPEC.md` als Entwurf, wartet auf Abnahme |
+| 5 | Kettenreaktion (Snake-Prinzip) | `games/snake` | `SPEC.md` als Entwurf, wartet auf Abnahme |
+
+Tickets: Jeder Schritt eines Spiels ist ein GitHub-Issue mit Checkliste, Label pro Spiel
+(`gitterbrecher`, `impulsduell`, …) und Meilenstein pro Spiel. Der Pull-Request eines Schritts
+enthält `Closes #N`, damit das Issue beim Mergen automatisch schließt.
 
 Veröffentlicht unter https://sebastian1981.github.io/Retro-Arcade-Games/ (GitHub Pages, Branch `main`, Ordner `/`).
 
 Nächste Schritte:
-1. Impulsduell nach dem Plan in `games/pong/SPEC.md` bauen, ein Pull-Request pro Schritt.
-2. Nächster Schritt dort: Schritt 5 (Punkte, Aufschlag, Runden, Levels aus `levels.js`).
+1. Impulsduell fertigstellen: Schritte 5 bis 7 (Issues #10 bis #12), danach Feinschliff (#13).
+2. Spezifikationen der Spiele 3 bis 5 abnehmen, dann pro Spiel Meilenstein und Tickets anlegen.
+3. Spiele 3 bis 5 nach „Arbeitsweise ab Spiel 3“ umsetzen, Reihenfolge: Sinkflug, Trümmerfeld,
+   Kettenreaktion (Sinkflug führt die Touch-Knöpfe ein, die Trümmerfeld wiederverwendet).
 
 Diese Tabelle und die Spieleliste in `README.md` und `index.html` bei jedem neuen Spiel
 oder Standwechsel im selben Commit aktualisieren.
@@ -59,6 +67,30 @@ erklären können. Gitterbrecher entstand noch in einem Zug; ab dem zweiten Spie
    (z. B. `physics.js`) und bekommt Tests daneben (`physics.test.js`).
 5. Ein Branch und ein Pull-Request pro Schritt; `main` ist der veröffentlichte Stand (GitHub Pages).
    Branch pushen und PR öffnen ist in Ordnung, gemergt wird nur nach ausdrücklicher Freigabe.
+
+## Arbeitsweise ab Spiel 3: am Stück nach abgenommener Spezifikation
+Der Entwickler nimmt vorne die Spezifikation ab und hinten das fertige Spiel, nicht mehr jeden Schritt
+(„human on the loop“). Dafür gilt abweichend von oben:
+
+1. **Die Spezifikation ist der Vertrag.** Sie enthält alle Entscheidungen mit Alternativen und
+   Abnahmekriterien als Checkliste. Abgenommen ist sie, wenn ihr Pull-Request gemergt ist.
+2. **Sammelbranch `develop`.** Pull-Requests der Umsetzung gehen nach `develop`, nicht nach `main`.
+   Claude merged sie selbst, sobald die Tests grün sind und der Browsertest bestanden ist.
+   `main` (die Live-Seite) bleibt unberührt, bis der Entwickler das Spiel abgenommen hat.
+3. **Weiter ein Ticket und ein Pull-Request pro Schritt**, mit Beschreibung von Was, Warum und Getestet.
+   So bleibt der Verlauf nachlesbar, auch wenn niemand zwischendurch prüft.
+4. **Fertig heißt:** `node --test` grün, Browsertest im Desktop- und Handy-Viewport ohne Konsolenfehler,
+   Checkliste des Tickets abgehakt.
+5. **Entscheidungsprotokoll.** Was während der Umsetzung entschieden wird und nicht in der Spezifikation
+   steht, kommt dort unter „Entscheidungen während der Umsetzung“ mit Begründung hinein.
+   Abweichungen von der Spezifikation ebenso; größere Abweichungen stoppen den Lauf und werden gefragt.
+6. **Eine Session pro Spiel**, die mit `CLAUDE.md`, der Spezifikation und den Tickets startet.
+7. **Abnahme am Ende:** Der Entwickler spielt auf `develop`. Feinschliff (Tempo, Schwierigkeit, Gefühl,
+   echtes Handy, Ton) wird als Tickets gesammelt und abgearbeitet. Erst danach geht ein Pull-Request
+   von `develop` nach `main`; den merged der Entwickler.
+
+Was Claude nicht beurteilen kann und deshalb immer beim Entwickler bleibt: ob sich ein Spiel gut anfühlt,
+wie es klingt und wie es sich auf einem echten Handy bedient.
 
 ## Tests
 Im Projektordner, mit dem in Node eingebauten Testläufer (keine Abhängigkeiten, kein `package.json`):
