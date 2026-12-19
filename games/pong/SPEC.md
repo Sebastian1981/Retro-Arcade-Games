@@ -1,6 +1,6 @@
 # Impulsduell (Pong-Prinzip)
 
-**Status: freigegeben am 19.12.2026.** Die getroffenen Entscheidungen stehen am Ende.
+**Status: umgesetzt und veröffentlicht.** Freigegeben am 19.12.2026. Vom Entwickler gespielt und abgenommen am 19.12.2026 (Issue #13), ohne Änderungswünsche.
 
 Ein Duell gegen den Computer: Zwei Schläger spielen sich ein Teilchen zu. Wer es am Gegner
 vorbeibringt, bekommt den Punkt. Der Ordnername `pong` bezeichnet das Genre, Name und Grafik sind eigene.
@@ -89,3 +89,18 @@ Bei der Freigabe entschieden, jeweils mit der verworfenen Alternative:
 5. **Pull-Requests:** Ein PR pro Schritt des Plans, weil `main` die veröffentlichte Seite ist.
    Sobald es Tests gibt (Schritt 3), laufen sie über GitHub Actions bei jedem PR.
    Verworfen: lokal committen und am Ende einmal mergen.
+
+## Entscheidungen während der Umsetzung
+Nicht in der freigegebenen Spezifikation enthalten, unterwegs entschieden:
+
+1. **Layout und Farbpalette nach `shared/`** (`arcade.css`, `palette.js`), obwohl der Plan nur die vier
+   Module nannte. Sonst hätte jedes Spiel eine Kopie gebraucht.
+2. **Der Gegner sieht auch die Flugrichtung verzögert**, nicht nur die Position. Er fährt also erst
+   τ nach dem Schlag des Spielers los. Das folgt aus „er sieht das Teilchen, wo es vor τ war“,
+   stand aber nicht ausdrücklich in der Spezifikation.
+3. **Der Verlauf der Beobachtungen wird bei jedem Aufschlag geleert**, damit der Gegner nicht auf
+   Positionen aus dem vorigen Ballwechsel reagiert.
+4. **Die Spielzeit steht in der Pause still.** Sonst würde der Gegner Beobachtungen „verschlafen“.
+5. **Zustand über `?debug` lesbar** (`window.__state`), damit Browsertests Runden gezielt herbeiführen können.
+6. **Level-Werte unverändert** wie in der Tabelle oben. Ob sie sich gut spielen, ist nicht beurteilt
+   worden und Teil der Abnahme.

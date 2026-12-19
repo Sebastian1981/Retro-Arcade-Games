@@ -13,7 +13,9 @@ Später Portfolio-Baustein auf der persönlichen Webseite. Eigener Flavor: Physi
 - `games/<spiel>/` – ein Ordner pro Spiel: `index.html`, `main.js`, `levels.js`, `SPEC.md`.
 - `shared/` – geteilte Bausteine ohne Spielbezug: `loop.js` (Spielschleife), `input.js` (Eingabe),
   `audio.js` (Ton), `highscores.js` (Bestenliste), `palette.js` (Farben), `arcade.css` (Layout von
-  Spielfeld, HUD, Overlay und Leiste). Spiele binden sie über `../../shared/` ein.
+  Spielfeld, HUD, Overlay, Leiste und Knopfleiste). Gehaltene Knöpfe: `input.held(name)` gilt für Tasten
+  (`bindings`) und für eingeblendete Knöpfe (`data-hold="name"` im HTML, `class="has-pad"` am `body`).
+  Einzelne Tastendrücke in ihrer Reihenfolge liefert `input.takePresses()`, Wischgesten `input.takeSwipe()`. Spiele binden sie über `../../shared/` ein.
   Ein Baustein kommt erst hierher, wenn ein zweites Spiel ihn braucht.
 
 ## Konventionen
@@ -33,22 +35,22 @@ Später Portfolio-Baustein auf der persönlichen Webseite. Eigener Flavor: Physi
 | Nr. | Spiel | Ordner | Stand |
 |---|---|---|---|
 | 1 | Gitterbrecher (Breakout-Prinzip) | `games/breakout` | veröffentlicht, auch auf dem Handy getestet; Levels 3–5 noch ungetestet |
-| 2 | Impulsduell (Pong-Prinzip) | `games/pong` | `SPEC.md` freigegeben; Schritte 1–4 von 7 erledigt (beide Schläger spielen, Physik mit Tests), noch nicht auf der Startseite verlinkt |
-| 3 | Sinkflug (Lunar-Lander-Prinzip) | `games/lander` | `SPEC.md` als Entwurf, wartet auf Abnahme |
-| 4 | Trümmerfeld (Asteroids-Prinzip) | `games/asteroids` | `SPEC.md` als Entwurf, wartet auf Abnahme |
-| 5 | Kettenreaktion (Snake-Prinzip) | `games/snake` | `SPEC.md` als Entwurf, wartet auf Abnahme |
+| 2 | Impulsduell (Pong-Prinzip) | `games/pong` | veröffentlicht; vom Entwickler abgenommen am 19.12.2026 (#13) |
+| 3 | Sinkflug (Lunar-Lander-Prinzip) | `games/lander` | veröffentlicht; vom Entwickler abgenommen am 19.12.2026 (#21) |
+| 4 | Trümmerfeld (Asteroids-Prinzip) | `games/asteroids` | veröffentlicht; vom Entwickler abgenommen am 19.12.2026 (#28) |
+| 5 | Kettenreaktion (Snake-Prinzip) | `games/snake` | veröffentlicht; vom Entwickler abgenommen am 19.12.2026 (#34) |
 
 Tickets: Jeder Schritt eines Spiels ist ein GitHub-Issue mit Checkliste, Label pro Spiel
 (`gitterbrecher`, `impulsduell`, …) und Meilenstein pro Spiel. Der Pull-Request eines Schritts
-enthält `Closes #N`, damit das Issue beim Mergen automatisch schließt.
+enthält `Closes #N`, damit das Issue beim Mergen automatisch schließt. Das wirkt nur bei Merges nach
+`main`; bei Merges nach `develop` wird das Issue von Hand geschlossen, mit Verweis auf den Pull-Request.
 
 Veröffentlicht unter https://sebastian1981.github.io/Retro-Arcade-Games/ (GitHub Pages, Branch `main`, Ordner `/`).
 
 Nächste Schritte:
-1. Impulsduell fertigstellen: Schritte 5 bis 7 (Issues #10 bis #12), danach Feinschliff (#13).
-2. Spezifikationen der Spiele 3 bis 5 abnehmen, dann pro Spiel Meilenstein und Tickets anlegen.
-3. Spiele 3 bis 5 nach „Arbeitsweise ab Spiel 3“ umsetzen, Reihenfolge: Sinkflug, Trümmerfeld,
-   Kettenreaktion (Sinkflug führt die Touch-Knöpfe ein, die Trümmerfeld wiederverwendet).
+1. Alle fünf geplanten Spiele sind veröffentlicht. Feinschliff, der beim Spielen auffällt, wird als
+   Ticket gesammelt und wie bisher über `develop` umgesetzt.
+2. Einbindung in die persönliche Webseite als Portfolio-Baustein.
 
 Diese Tabelle und die Spieleliste in `README.md` und `index.html` bei jedem neuen Spiel
 oder Standwechsel im selben Commit aktualisieren.
@@ -84,7 +86,9 @@ Der Entwickler nimmt vorne die Spezifikation ab und hinten das fertige Spiel, ni
 5. **Entscheidungsprotokoll.** Was während der Umsetzung entschieden wird und nicht in der Spezifikation
    steht, kommt dort unter „Entscheidungen während der Umsetzung“ mit Begründung hinein.
    Abweichungen von der Spezifikation ebenso; größere Abweichungen stoppen den Lauf und werden gefragt.
-6. **Eine Session pro Spiel**, die mit `CLAUDE.md`, der Spezifikation und den Tickets startet.
+6. **Alle Spiele in einem Durchlauf**, ohne Rückfragen zwischen den Spielen. Vor jedem Spiel werden
+   Spezifikation und Tickets neu gelesen. (Ursprünglich: eine Session pro Spiel; geändert, damit der
+   Entwickler keine Sessions starten muss.)
 7. **Abnahme am Ende:** Der Entwickler spielt auf `develop`. Feinschliff (Tempo, Schwierigkeit, Gefühl,
    echtes Handy, Ton) wird als Tickets gesammelt und abgearbeitet. Erst danach geht ein Pull-Request
    von `develop` nach `main`; den merged der Entwickler.
@@ -100,6 +104,14 @@ Im Projektordner, mit dem in Node eingebauten Testläufer (keine Abhängigkeiten
 Er findet alle Dateien `*.test.js`. Dieselben Tests laufen über GitHub Actions
 (`.github/workflows/tests.yml`) bei jedem Pull-Request und bei jedem Push auf `main`.
 Vor jedem Commit an Rechenlogik lokal ausführen.
+
+## Testen im Browser
+Jedes Spiel ab Impulsduell legt mit `?debug` in der Adresse seinen Zustand unter `window.__state` ab
+(z. B. `games/pong/index.html?debug`). Browsertests lesen und setzen darüber gezielt Werte, etwa um
+eine gewonnene Runde zu prüfen, ohne sie spielen zu müssen. Ohne `?debug` ist nichts global sichtbar.
+Ab Sinkflug gibt es dazu `window.__step(n)`: Es spult n Physikschritte (je 1/120 s) sofort vor.
+Browsertests nutzen das statt Wartezeiten, weil eine Vorschau im Hintergrund gedrosselt läuft und
+Zeitmessungen dann nicht stimmen.
 
 ## Lokal starten
 ES-Module laufen nicht über `file://`, deshalb ein statischer Server:

@@ -1,7 +1,7 @@
 # Kettenreaktion (Snake-Prinzip)
 
-**Status: Entwurf zur Abnahme.** Noch kein Code. Nach der Abnahme wird das Spiel am Stück umgesetzt
-(siehe „Arbeitsweise ab Spiel 3“ in `CLAUDE.md`); diese Spezifikation ist dann der Vertrag.
+**Status: umgesetzt und veröffentlicht.** Vom Entwickler gespielt und abgenommen am 19.12.2026 (Issue #34), ohne Änderungswünsche. Diese Spezifikation ist der Vertrag
+(siehe „Arbeitsweise ab Spiel 3“ in `CLAUDE.md`).
 
 Eine Kette aus Teilchen wandert durch eine Kammer und fängt Neutronen ein. Jedes eingefangene
 Neutron verlängert die Kette. Der Ordnername `snake` bezeichnet das Genre, Name und Grafik sind eigene.
@@ -70,17 +70,22 @@ Die Kette startet mit 3 Gliedern und läuft nach rechts.
 - Ton: kurzer Ton pro Neutron (höher bei höherem Bonus), Tonfolge für Level geschafft, abfallender Ton am Ende.
 
 ## Abnahmekriterien
-- [ ] Die Kette läuft im Level-Tempo, folgt den Eingaben und kann nicht um 180° umkehren.
-- [ ] Zwei schnell nacheinander gedrückte Richtungen werden beide ausgeführt.
-- [ ] Ein Neutron verlängert die Kette um ein Glied; das neue erscheint nie auf Wand oder Kette.
-- [ ] Wand und eigene Kette beenden das Spiel.
-- [ ] Der Bonus halbiert sich nach einer Halbwertszeit; das Neutron wird blasser, das HUD zeigt den Wert.
-- [ ] Nach 8 Neutronen beginnt das nächste Level; alle 5 Wandmuster sind erreichbar und lösbar
+Stand nach der Umsetzung. Abgehakt ist, was durch Tests oder im Browser (über `window.__step`) geprüft wurde.
+
+- [x] Die Kette läuft im Level-Tempo, folgt den Eingaben und kann nicht um 180° umkehren.
+- [x] Zwei schnell nacheinander gedrückte Richtungen werden beide ausgeführt.
+- [x] Ein Neutron verlängert die Kette um ein Glied; das neue erscheint nie auf Wand oder Kette.
+- [x] Wand und eigene Kette beenden das Spiel.
+- [x] Der Bonus halbiert sich nach einer Halbwertszeit; das Neutron wird blasser, das HUD zeigt den Wert.
+- [x] Nach 8 Neutronen beginnt das nächste Level; alle 5 Wandmuster sind erreichbar und lösbar
       (jedes freie Feld ist vom Start aus erreichbar).
-- [ ] Tastatur und Wischen steuern die Richtung.
-- [ ] Start-, Pausen- und Endbildschirm, Ton abschaltbar, Bestenliste wird gespeichert.
-- [ ] Layout passt im Desktop- und im Handy-Viewport, keine Konsolenfehler.
-- [ ] `node --test` ist grün; die Tests decken Schritt, Kollision, Richtungswechsel, Zerfallsbonus
+      Erreichbarkeit ist getestet. **Nicht geprüft:** ob sich Gitter und Spirale im vorgesehenen Tempo
+      von einem Menschen spielen lassen.
+- [x] Tastatur und Wischen steuern die Richtung.
+      Wischen nur mit simulierten Zeigerereignissen geprüft, nicht mit echten Fingern.
+- [x] Start-, Pausen- und Endbildschirm, Ton abschaltbar, Bestenliste wird gespeichert.
+- [x] Layout passt im Desktop- und im Handy-Viewport, keine Konsolenfehler.
+- [x] `node --test` ist grün; die Tests decken Schritt, Kollision, Richtungswechsel, Zerfallsbonus
       und die Erreichbarkeit aller freien Felder in jedem Wandmuster ab.
 
 ## Plan
@@ -106,3 +111,27 @@ Vorschläge; mit der Abnahme gelten sie als entschieden.
    kaum zu schaffen.
 6. **Logik zuerst, Darstellung danach.** Snake ist fast reine Logik; sie lässt sich vollständig testen,
    bevor es etwas zu sehen gibt.
+
+## Entscheidungen während der Umsetzung
+1. **Der Rand des Rasters ist die Wand.** Alle 20 × 24 Felder sind bespielbar; ein Schritt aus dem Raster
+   hinaus endet wie ein Schritt in eine Wand. So steht der Rand nicht in den Daten.
+2. **Das Feld des letzten Glieds gilt als frei**, weil es im selben Schritt wegrückt (außer beim Wachsen).
+3. **Ein vorgemerkter Wechsel wird gegen die zuletzt vorgemerkte Richtung geprüft**, nicht gegen die
+   aktuelle. Nur so gelingt „hoch, dann sofort links“ aus der Fahrt nach rechts.
+4. **`takePresses()` in `shared/input.js`** zusätzlich zu `takeSwipe()`: Tastendrücke in ihrer Reihenfolge.
+   `held()` reicht nicht, weil zwei schnelle Tastendrücke zwischen zwei Schritten beide zählen müssen.
+5. **Ein Finger kann ohne Absetzen mehrere Wische machen:** Nach jedem erkannten Wisch zählt die Strecke neu.
+6. **Tippen zählt nur ohne Bewegung in beide Richtungen** (bisher wurde nur waagerecht gemessen).
+   Betrifft alle Spiele; sonst hätte ein senkrechter Wisch als Tippen gegolten.
+7. **Jedes Level wartet auf die erste Eingabe** („Richtung wählen“), damit man das Wandmuster sieht, bevor die Kette losläuft.
+8. **Gänge der Spirale sind 3 Felder breit**, die Mitte 4, damit die Kette wenden kann.
+9. **Tempo nach Level 5:** ein Schritt pro Sekunde mehr je Level. Die Halbwertszeit gehört zum Wandmuster.
+10. **Helligkeitsstufen des Neutrons:** weiß, hellgrau, grau, dunkelgrau, je ein Viertel des Anfangsbonus.
+11. **`parsePattern` löst bei fehlerhaften Mustern einen Fehler aus**, damit ein Tippfehler in den Daten sofort auffällt.
+12. **Eingaben in der Pause und auf dem Startbildschirm werden verworfen.**
+
+### Für die Abnahme aufgefallen
+- **Tempo:** 10 Schritte pro Sekunde in der Spirale sind schnell; ab Level 6 wird es noch schneller. Reine Startwerte.
+- **Wischen** ist die größte Unbekannte: Schwelle 20 px und Verhalten bei schnellen Doppelwischen lassen sich
+  nur auf einem echten Handy beurteilen.
+- **Dunkelgraues Neutron** (Bonus unter 10) ist auf schwarzem Grund schwach zu sehen. Das ist gewollt, kann aber zu blass sein.

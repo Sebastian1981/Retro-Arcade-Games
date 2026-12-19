@@ -1,7 +1,7 @@
 # Sinkflug (Lunar-Lander-Prinzip)
 
-**Status: Entwurf zur Abnahme.** Noch kein Code. Nach der Abnahme wird das Spiel am Stück umgesetzt
-(siehe „Arbeitsweise ab Spiel 3“ in `CLAUDE.md`); diese Spezifikation ist dann der Vertrag.
+**Status: umgesetzt und veröffentlicht.** Vom Entwickler gespielt und abgenommen am 19.12.2026 (Issue #21), ohne Änderungswünsche. Diese Spezifikation ist der Vertrag
+(siehe „Arbeitsweise ab Spiel 3“ in `CLAUDE.md`).
 
 Eine Landefähre sinkt auf einen Himmelskörper. Mit begrenztem Treibstoff muss sie auf einer Plattform
 sanft aufsetzen. Der Ordnername `lander` bezeichnet das Genre, Name, Fähre und Gelände sind eigene.
@@ -70,15 +70,20 @@ flache Ebene, Krater, Tal zwischen zwei Bergen, Hochplateau, enge Schlucht.
 - Ton: Rauschen oder tiefer Dauerton für Schub, Tonfolge für Landung, abfallender Ton für Absturz.
 
 ## Abnahmekriterien
-- [ ] Ohne Eingabe fällt die Fähre und stürzt ab; mit Schub nach oben lässt sie sich abbremsen.
-- [ ] Eine Landung innerhalb der drei Grenzwerte auf der Plattform gilt als geglückt, jede andere Berührung als Absturz.
-- [ ] Leerer Tank: Schub wirkt nicht mehr, die Anzeige steht auf 0.
-- [ ] Alle 5 Level sind erreichbar und unterscheiden sich in Gelände und Parametern.
-- [ ] Tastatur und Touch-Knöpfe steuern Drehen und Schub; mehrere Knöpfe gleichzeitig funktionieren.
-- [ ] HUD zeigt Höhe, `vx`, `vy`, Treibstoff und `g`.
-- [ ] Start-, Pausen- und Endbildschirm, Ton abschaltbar, Bestenliste wird gespeichert.
-- [ ] Layout passt im Desktop- und im Handy-Viewport, keine Konsolenfehler.
-- [ ] `node --test` ist grün; die Tests decken Integration, Landebeurteilung und Geländehöhe ab.
+Stand nach der Umsetzung. Abgehakt ist, was durch Tests oder im Browser (über `window.__step`) geprüft wurde.
+
+- [x] Ohne Eingabe fällt die Fähre und stürzt ab; mit Schub nach oben lässt sie sich abbremsen.
+- [x] Eine Landung innerhalb der drei Grenzwerte auf der Plattform gilt als geglückt, jede andere Berührung als Absturz.
+- [x] Leerer Tank: Schub wirkt nicht mehr, die Anzeige steht auf 0.
+- [x] Alle 5 Level sind erreichbar und unterscheiden sich in Gelände und Parametern.
+      Geprüft: Level 1 bis 4 durch Landung erreicht, Level 5 geladen und gezeichnet.
+      **Nicht geprüft:** ob Level 5 (Venus) mit Schub tatsächlich landbar ist.
+- [x] Tastatur und Touch-Knöpfe steuern Drehen und Schub; mehrere Knöpfe gleichzeitig funktionieren.
+      Touch nur mit simulierten Zeigerereignissen geprüft, nicht mit echten Fingern.
+- [x] HUD zeigt Höhe, `vx`, `vy`, Treibstoff und `g`.
+- [x] Start-, Pausen- und Endbildschirm, Ton abschaltbar, Bestenliste wird gespeichert.
+- [x] Layout passt im Desktop- und im Handy-Viewport, keine Konsolenfehler.
+- [x] `node --test` ist grün; die Tests decken Integration, Landebeurteilung und Geländehöhe ab.
 
 ## Plan
 Jeder Schritt ist ein Ticket und ein Pull-Request.
@@ -102,3 +107,29 @@ Vorschläge; mit der Abnahme gelten sie als entschieden.
    Das hält das Spiel klein und auf dem Handy übersichtlich.
 5. **Drehung ohne Trägheit:** Die Fähre dreht mit fester Winkelgeschwindigkeit und stoppt sofort.
    Alternative: Drehimpuls, der gegengesteuert werden muss; realistischer, aber auf Touch kaum beherrschbar.
+
+## Entscheidungen während der Umsetzung
+Nicht in der abgenommenen Spezifikation enthalten oder abweichend davon, unterwegs entschieden:
+
+1. **Knopfleiste auf allen Geräten mit Touch**, nicht nur bei `pointer: coarse`. `input.js` setzt die
+   Klasse `touch` am `body`, wenn `pointer: coarse` zutrifft oder das Gerät Berührungspunkte meldet.
+   Grund: Tablets und Laptops mit Touchscreen melden oft `pointer: fine` und bekämen sonst keine Knöpfe.
+   Auf einem Touch-Laptop erscheint die Leiste damit auch; sie stört die Tastatur nicht.
+2. **Höhenangabe am Pfeil als Text im Canvas.** Die Konvention verlangt Text als HTML; diese eine
+   Angabe hängt an einer bewegten Marke und wäre als HTML nur umständlich mitzuführen.
+3. **Anzeige in Metern und m/s** statt in Pixeln, umgerechnet mit dem Maßstab 12 px pro m.
+   Die Landegrenzen aus der Spezifikation entsprechen damit 2,5 m/s (sinken) und 1,25 m/s (seitlich).
+4. **`window.__step(n)` im Debug-Modus.** Spult Physikschritte vor, damit Browsertests nicht von der
+   Bildrate abhängen (eine Vorschau im Hintergrund läuft gedrosselt).
+5. **Tests für die Level-Daten** (`levels.test.js`): gültiger Linienzug, gleiche Höhe an beiden Rändern,
+   waagerechte Plattform in der vorgegebenen Breite, freier Startpunkt, Schub stärker als die Schwerkraft.
+6. **Pause endet nur mit P oder dem Knopf**, nicht mit der Leertaste, weil sie in diesem Spiel Schub ist.
+7. **Nach Spielrunde 1 (Level 6 und weiter) sinkt der Treibstoff je Runde um 20 %**, gerundet auf ganze Einheiten.
+8. **Triebwerkston als Folge kurzer Töne** statt eines Dauertons. `shared/audio.js` kennt nur einzelne
+   Töne; ein Dauerton hätte dort eine neue Schnittstelle gebraucht.
+
+### Für die Abnahme aufgefallen
+- **Titan ist vermutlich zu leicht:** Mit g = 1,35 m/s² und k = 0,6 liegt die Endgeschwindigkeit bei etwa
+  27 px/s und damit unter der Landegrenze von 30 px/s. Ohne Schub aufzusetzen reicht, wenn man die Plattform trifft.
+- **Venus ist vermutlich sehr schwer:** Bei 8,87 m/s² bleibt vom Schub nur etwa ein Drittel als Bremswirkung übrig.
+- Die Werte in der Level-Tabelle sind unverändert die Startwerte.

@@ -13,10 +13,10 @@ geprüfte Schritte. Die Konventionen dafür stehen in [CLAUDE.md](CLAUDE.md).
 | Spiel | Prinzip | Physik | Stand |
 |---|---|---|---|
 | [Gitterbrecher](games/breakout/) | Bausteine mit Schläger und Teilchen zerlegen | Elastische Stöße, Impulsübertrag vom Schläger, Trümmer unter Schwerkraft | spielbar |
-| Sinkflug | Sanft landen mit begrenztem Treibstoff (Lunar-Lander-Prinzip) | Schwerkraft echter Himmelskörper, Schub, Luftwiderstand | geplant, [Spezifikation](games/lander/SPEC.md) |
-| Trümmerfeld | Brocken ausweichen und zerschießen (Asteroids-Prinzip) | Trägheit, Rückstoß, Impulserhaltung beim Teilen | geplant, [Spezifikation](games/asteroids/SPEC.md) |
-| Impulsduell | Duell gegen den Computer (Pong-Prinzip) | Reflexion, Impulsübertrag, Gegner mit Reaktionszeit | in Arbeit, [Spezifikation](games/pong/SPEC.md) |
-| Kettenreaktion | Wachsen, ohne sich zu beißen (Snake-Prinzip) | Bonus zerfällt mit Halbwertszeit | geplant, [Spezifikation](games/snake/SPEC.md) |
+| [Sinkflug](games/lander/) | Sanft landen mit begrenztem Treibstoff (Lunar-Lander-Prinzip) | Schwerkraft echter Himmelskörper, Schub, Luftwiderstand | spielbar |
+| [Trümmerfeld](games/asteroids/) | Brocken ausweichen und zerschießen (Asteroids-Prinzip) | Trägheit, Rückstoß, Impulserhaltung beim Teilen | spielbar |
+| [Impulsduell](games/pong/) | Duell gegen den Computer (Pong-Prinzip) | Reflexion, Impulsübertrag, Gegner mit Reaktionszeit | spielbar |
+| [Kettenreaktion](games/snake/) | Wachsen, ohne sich zu beißen (Snake-Prinzip) | Bonus zerfällt mit Halbwertszeit | spielbar |
 
 Jedes Spiel bekommt einen eigenen Namen und eigene Grafiken; Details stehen in der jeweiligen `SPEC.md`.
 
