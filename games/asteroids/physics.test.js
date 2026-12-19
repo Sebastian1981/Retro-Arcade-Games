@@ -3,7 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   heading, wrap, wrapInto, stepShip, canFire, fireShot, stepShots,
+  makeRock, ringDelta, torusDistance, circlesHit, splitRock, totalMomentum, stepRock, spawnRock,
   TURN_RATE, THRUST, MAX_SPEED, SHOT_SPEED, RECOIL, MAX_SHOTS, SHOT_LIFE, NOSE,
+  ROCK_SIZES, SPLIT_KICK, SPAWN_DISTANCE,
 } from './physics.js';
 
 const near = (actual, expected, eps = 1e-9) =>
@@ -120,4 +122,137 @@ test('stepShots: Schüsse fliegen geradeaus und verschwinden nach SHOT_LIFE', ()
   near(shots[0].y, 170 - NOSE - SHOT_SPEED * 0.5, 1e-6);
   for (let i = 0; i < Math.round(SHOT_LIFE / DT); i++) shots = stepShots(shots, DT);
   assert.equal(shots.length, 0);
+});
+
+// --- Brocken -----------------------------------------------------------------
+
+// Zufallsfunktion mit festem Startwert, damit die Tests wiederholbar sind (Mulberry32).
+function seeded(seed) {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+test('makeRock: Radius und Masse nach Größe, Form aus 8 bis 10 Eckpunkten', () => {
+  const rng = seeded(1);
+  for (let i = 0; i < 50; i++) {
+    const size = i % 3;
+    const rock = makeRock(size, 0, 0, 0, 0, rng);
+    assert.equal(rock.radius, ROCK_SIZES[size].radius);
+    assert.equal(rock.mass, ROCK_SIZES[size].mass);
+    assert.ok(rock.shape.length >= 8 && rock.shape.length <= 10);
+    for (const [x, y] of rock.shape) {
+      const r = Math.hypot(x, y);
+      assert.ok(r >= rock.radius * 0.7 - 1e-9 && r <= rock.radius * 1.1 + 1e-9);
+    }
+  }
+});
+
+test('makeRock: Massen im Verhältnis 4 : 2 : 1', () => {
+  assert.deepEqual(ROCK_SIZES.map((s) => s.mass), [4, 2, 1]);
+  assert.deepEqual(ROCK_SIZES.map((s) => s.radius), [16, 9, 5]);
+});
+
+test('ringDelta und torusDistance: der kürzeste Weg führt über den Rand', () => {
+  near(ringDelta(10, 230, 240), -20);
+  near(ringDelta(230, 10, 240), 20);
+  near(torusDistance({ x: 5, y: 30 }, { x: 235, y: 314 }, FIELD), Math.hypot(10, 12));
+});
+
+test('circlesHit: Abstand der Mittelpunkte gegen Summe der Radien', () => {
+  assert.equal(circlesHit({ x: 0, y: 0 }, 16, { x: 20, y: 0 }, 5), true);
+  assert.equal(circlesHit({ x: 0, y: 0 }, 16, { x: 21, y: 0 }, 5), false); // Berührung zählt nicht
+  assert.equal(circlesHit({ x: 0, y: 0 }, 16, { x: 30, y: 0 }, 5), false);
+});
+
+test('circlesHit: mit Feld auch über den Rand hinweg', () => {
+  const a = { x: 3, y: 100 };
+  const b = { x: 236, y: 100 };
+  assert.equal(circlesHit(a, 5, b, 5), false);
+  assert.equal(circlesHit(a, 5, b, 5, FIELD), true);
+});
+
+test('splitRock: Kette groß → zwei mittlere → je zwei kleine → weg', () => {
+  const rng = seeded(2);
+  const big = makeRock(0, 100, 100, 10, -5, rng);
+  const mids = splitRock(big, { x: 0, y: -1 }, rng);
+  assert.deepEqual(mids.map((r) => r.size), [1, 1]);
+  const smalls = mids.flatMap((r) => splitRock(r, { x: 1, y: 0 }, rng));
+  assert.deepEqual(smalls.map((r) => r.size), [2, 2, 2, 2]);
+  assert.deepEqual(splitRock(smalls[0], { x: 1, y: 0 }, rng), []);
+});
+
+test('splitRock: Bruchstücke haben je die halbe Masse', () => {
+  const rng = seeded(3);
+  const big = makeRock(0, 0, 0, 0, 0, rng);
+  for (const piece of splitRock(big, { x: 1, y: 0 }, rng)) assert.equal(piece.mass, big.mass / 2);
+});
+
+test('splitRock: Zusatzgeschwindigkeiten quer zum Schuss, entgegengesetzt gleich', () => {
+  const rng = seeded(4);
+  const big = makeRock(0, 0, 0, 12, 7, rng);
+  const [a, b] = splitRock(big, { x: 0, y: -200 }, rng); // Schuss nach oben
+  near(a.vy, 7); // quer zu „oben“ heißt: nur vx ändert sich
+  near(b.vy, 7);
+  near(a.vx - 12, -(b.vx - 12));
+  const kick = Math.abs(a.vx - 12);
+  assert.ok(kick >= SPLIT_KICK.min && kick <= SPLIT_KICK.max);
+});
+
+test('splitRock: Summe der Impulse vor und nach der Teilung gleich', () => {
+  const rng = seeded(5);
+  for (let i = 0; i < 200; i++) {
+    const size = i % 2; // groß und mittel
+    const rock = makeRock(size, 0, 0, (rng() - 0.5) * 100, (rng() - 0.5) * 100, rng);
+    const before = totalMomentum([rock]);
+    const after = totalMomentum(splitRock(rock, { x: rng() - 0.5, y: rng() - 0.5 }, rng));
+    near(after.x, before.x, 1e-9);
+    near(after.y, before.y, 1e-9);
+  }
+});
+
+test('splitRock: Gesamtimpuls eines Felds bleibt über eine ganze Teilungskette erhalten', () => {
+  const rng = seeded(6);
+  let rocks = [0, 1, 2].map(() => makeRock(0, 0, 0, (rng() - 0.5) * 60, (rng() - 0.5) * 60, rng));
+  const start = totalMomentum(rocks);
+  // Groß und mittel teilen, bis nur noch kleine übrig sind.
+  while (rocks.some((r) => r.size < 2)) {
+    const i = rocks.findIndex((r) => r.size < 2);
+    rocks = [...rocks.slice(0, i), ...rocks.slice(i + 1), ...splitRock(rocks[i], { x: rng() - 0.5, y: 1 }, rng)];
+    const now = totalMomentum(rocks);
+    near(now.x, start.x, 1e-9);
+    near(now.y, start.y, 1e-9);
+  }
+  assert.equal(rocks.length, 12);
+});
+
+test('totalMomentum: Σ m·v', () => {
+  const p = totalMomentum([{ mass: 4, vx: 10, vy: 0 }, { mass: 2, vx: -5, vy: 15 }]);
+  near(p.x, 30);
+  near(p.y, 30);
+  near(p.magnitude, Math.hypot(30, 30));
+});
+
+test('stepRock: geradlinig und gleichförmig', () => {
+  let rock = makeRock(0, 50, 60, 20, -10, seeded(7));
+  for (let i = 0; i < 120; i++) rock = stepRock(rock, DT);
+  near(rock.x, 70, 1e-6);
+  near(rock.y, 50, 1e-6);
+});
+
+test('spawnRock: am Rand, weit genug vom Schiff, Tempo im Bereich', () => {
+  const rng = seeded(8);
+  const center = { x: 120, y: 172 };
+  for (let i = 0; i < 200; i++) {
+    const rock = spawnRock(center, FIELD, 20, 35, rng);
+    assert.equal(rock.size, 0);
+    assert.ok(rock.x === FIELD.x0 || rock.y === FIELD.y0, 'liegt auf einem Rand');
+    assert.ok(torusDistance(rock, center, FIELD) >= SPAWN_DISTANCE);
+    const speed = Math.hypot(rock.vx, rock.vy);
+    assert.ok(speed >= 20 - 1e-9 && speed <= 35 + 1e-9);
+  }
 });
