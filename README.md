@@ -48,6 +48,14 @@ ES-Module laufen nicht über `file://`, deshalb ein kleiner statischer Server:
 
 Dann http://localhost:8080 öffnen.
 
+## Tests
+
+Die Rechenlogik (Physik) hat Tests, die ohne Abhängigkeiten mit Node laufen:
+
+    node --test
+
+Sie laufen außerdem automatisch bei jedem Pull-Request.
+
 ## Lizenz
 
 Siehe [LICENSE](LICENSE).

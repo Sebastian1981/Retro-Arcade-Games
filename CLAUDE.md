@@ -33,14 +33,14 @@ Später Portfolio-Baustein auf der persönlichen Webseite. Eigener Flavor: Physi
 | Nr. | Spiel | Ordner | Stand |
 |---|---|---|---|
 | 1 | Gitterbrecher (Breakout-Prinzip) | `games/breakout` | veröffentlicht, auch auf dem Handy getestet; Levels 3–5 noch ungetestet |
-| 2 | Impulsduell (Pong-Prinzip) | `games/pong` | `SPEC.md` freigegeben; Schritte 1–2 von 7 erledigt (Gerüst mit eigenem Schläger), noch nicht auf der Startseite verlinkt |
+| 2 | Impulsduell (Pong-Prinzip) | `games/pong` | `SPEC.md` freigegeben; Schritte 1–3 von 7 erledigt (Teilchen fliegt, Physik mit Tests), noch nicht auf der Startseite verlinkt |
 | 3–5 | Vorschlag: Lunar Lander, Asteroids, Snake | – | Auswahl und Reihenfolge noch nicht endgültig |
 
 Veröffentlicht unter https://sebastian1981.github.io/Retro-Arcade-Games/ (GitHub Pages, Branch `main`, Ordner `/`).
 
 Nächste Schritte:
 1. Impulsduell nach dem Plan in `games/pong/SPEC.md` bauen, ein Pull-Request pro Schritt.
-2. Nächster Schritt dort: Schritt 3 (Physik mit Tests, dazu der GitHub-Actions-Workflow).
+2. Nächster Schritt dort: Schritt 4 (Gegner mit Reaktionszeit, mit Tests).
 
 Diese Tabelle und die Spieleliste in `README.md` und `index.html` bei jedem neuen Spiel
 oder Standwechsel im selben Commit aktualisieren.
@@ -55,9 +55,19 @@ erklären können. Gitterbrecher entstand noch in einem Zug; ab dem zweiten Spie
    eigener Commit und wird kurz erklärt: was, warum, welche Alternative.
 3. Nach jedem Schritt im Browser testen (Desktop- und Handy-Viewport), dann anhalten, damit der
    Entwickler den Diff lesen und selbst testen kann.
-4. Reine Rechenlogik (Physik, Kollision) bekommt kleine Tests, die ohne Build-Schritt laufen.
+4. Reine Rechenlogik (Physik, Kollision) liegt in eigenen Dateien ohne Canvas- und DOM-Zugriff
+   (z. B. `physics.js`) und bekommt Tests daneben (`physics.test.js`).
 5. Ein Branch und ein Pull-Request pro Schritt; `main` ist der veröffentlichte Stand (GitHub Pages).
    Branch pushen und PR öffnen ist in Ordnung, gemergt wird nur nach ausdrücklicher Freigabe.
+
+## Tests
+Im Projektordner, mit dem in Node eingebauten Testläufer (keine Abhängigkeiten, kein `package.json`):
+
+    node --test
+
+Er findet alle Dateien `*.test.js`. Dieselben Tests laufen über GitHub Actions
+(`.github/workflows/tests.yml`) bei jedem Pull-Request und bei jedem Push auf `main`.
+Vor jedem Commit an Rechenlogik lokal ausführen.
 
 ## Lokal starten
 ES-Module laufen nicht über `file://`, deshalb ein statischer Server:
