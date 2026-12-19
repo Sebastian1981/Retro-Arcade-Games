@@ -2,9 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  normalize, paddleBounce, reflectWalls, recordSample, delayedValue, opponentStep,
+  normalize, paddleBounce, reflectWalls, recordSample, delayedValue, opponentStep, rallySpeed,
   MAX_BOUNCE, MIN_VERTICAL,
 } from './physics.js';
+import { LEVELS, levelParams } from './levels.js';
 
 const near = (actual, expected, eps = 1e-9) =>
   assert.ok(Math.abs(actual - expected) < eps, `${actual} sollte ${expected} sein`);
@@ -129,4 +130,34 @@ test('opponentStep: schießt nicht über das Ziel hinaus', () => {
 test('opponentStep: bleibt innerhalb des Felds', () => {
   near(opponentStep({ x: 200, targetX: 300, maxSpeed: 90, dt: 0.1, min: 0, max: 204 }), 204);
   near(opponentStep({ x: 3, targetX: -50, maxSpeed: 90, dt: 0.1, min: 0, max: 204 }), 0);
+});
+
+// --- Ballwechsel und Levels --------------------------------------------------
+
+test('rallySpeed: jeder Treffer macht das Teilchen 4 % schneller', () => {
+  near(rallySpeed(100, 100), 104);
+});
+
+test('rallySpeed: höchstens das 1,8-Fache des Grundtempos', () => {
+  let speed = 130;
+  for (let i = 0; i < 100; i++) speed = rallySpeed(speed, 130);
+  near(speed, 234);
+});
+
+test('levelParams: die ersten Level kommen aus der Tabelle', () => {
+  assert.deepEqual(levelParams(0), LEVELS[0]);
+  assert.deepEqual(levelParams(4), LEVELS[4]);
+});
+
+test('levelParams: danach steigen Tempo und Gegnertempo um 10 px/s, τ bleibt', () => {
+  assert.deepEqual(levelParams(5), { speed: 200, opponentSpeed: 180, reaction: 0.12 });
+  assert.deepEqual(levelParams(7), { speed: 220, opponentSpeed: 200, reaction: 0.12 });
+});
+
+test('levels: jedes Level ist schwerer als das vorige', () => {
+  for (let i = 1; i < LEVELS.length; i++) {
+    assert.ok(LEVELS[i].speed > LEVELS[i - 1].speed);
+    assert.ok(LEVELS[i].opponentSpeed > LEVELS[i - 1].opponentSpeed);
+    assert.ok(LEVELS[i].reaction < LEVELS[i - 1].reaction);
+  }
 });

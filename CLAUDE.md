@@ -33,14 +33,15 @@ Später Portfolio-Baustein auf der persönlichen Webseite. Eigener Flavor: Physi
 | Nr. | Spiel | Ordner | Stand |
 |---|---|---|---|
 | 1 | Gitterbrecher (Breakout-Prinzip) | `games/breakout` | veröffentlicht, auch auf dem Handy getestet; Levels 3–5 noch ungetestet |
-| 2 | Impulsduell (Pong-Prinzip) | `games/pong` | `SPEC.md` freigegeben; Schritte 1–4 von 7 erledigt (beide Schläger spielen, Physik mit Tests), noch nicht auf der Startseite verlinkt |
+| 2 | Impulsduell (Pong-Prinzip) | `games/pong` | `SPEC.md` freigegeben; Schritte 1–5 von 7 erledigt (Punkte, Runden, Levels), Stand auf `develop`, noch nicht auf der Startseite verlinkt |
 | 3 | Sinkflug (Lunar-Lander-Prinzip) | `games/lander` | `SPEC.md` als Entwurf, wartet auf Abnahme |
 | 4 | Trümmerfeld (Asteroids-Prinzip) | `games/asteroids` | `SPEC.md` als Entwurf, wartet auf Abnahme |
 | 5 | Kettenreaktion (Snake-Prinzip) | `games/snake` | `SPEC.md` als Entwurf, wartet auf Abnahme |
 
 Tickets: Jeder Schritt eines Spiels ist ein GitHub-Issue mit Checkliste, Label pro Spiel
 (`gitterbrecher`, `impulsduell`, …) und Meilenstein pro Spiel. Der Pull-Request eines Schritts
-enthält `Closes #N`, damit das Issue beim Mergen automatisch schließt.
+enthält `Closes #N`, damit das Issue beim Mergen automatisch schließt. Das wirkt nur bei Merges nach
+`main`; bei Merges nach `develop` wird das Issue von Hand geschlossen, mit Verweis auf den Pull-Request.
 
 Veröffentlicht unter https://sebastian1981.github.io/Retro-Arcade-Games/ (GitHub Pages, Branch `main`, Ordner `/`).
 
@@ -84,7 +85,9 @@ Der Entwickler nimmt vorne die Spezifikation ab und hinten das fertige Spiel, ni
 5. **Entscheidungsprotokoll.** Was während der Umsetzung entschieden wird und nicht in der Spezifikation
    steht, kommt dort unter „Entscheidungen während der Umsetzung“ mit Begründung hinein.
    Abweichungen von der Spezifikation ebenso; größere Abweichungen stoppen den Lauf und werden gefragt.
-6. **Eine Session pro Spiel**, die mit `CLAUDE.md`, der Spezifikation und den Tickets startet.
+6. **Alle Spiele in einem Durchlauf**, ohne Rückfragen zwischen den Spielen. Vor jedem Spiel werden
+   Spezifikation und Tickets neu gelesen. (Ursprünglich: eine Session pro Spiel; geändert, damit der
+   Entwickler keine Sessions starten muss.)
 7. **Abnahme am Ende:** Der Entwickler spielt auf `develop`. Feinschliff (Tempo, Schwierigkeit, Gefühl,
    echtes Handy, Ton) wird als Tickets gesammelt und abgearbeitet. Erst danach geht ein Pull-Request
    von `develop` nach `main`; den merged der Entwickler.
@@ -100,6 +103,11 @@ Im Projektordner, mit dem in Node eingebauten Testläufer (keine Abhängigkeiten
 Er findet alle Dateien `*.test.js`. Dieselben Tests laufen über GitHub Actions
 (`.github/workflows/tests.yml`) bei jedem Pull-Request und bei jedem Push auf `main`.
 Vor jedem Commit an Rechenlogik lokal ausführen.
+
+## Testen im Browser
+Jedes Spiel ab Impulsduell legt mit `?debug` in der Adresse seinen Zustand unter `window.__state` ab
+(z. B. `games/pong/index.html?debug`). Browsertests lesen und setzen darüber gezielt Werte, etwa um
+eine gewonnene Runde zu prüfen, ohne sie spielen zu müssen. Ohne `?debug` ist nichts global sichtbar.
 
 ## Lokal starten
 ES-Module laufen nicht über `file://`, deshalb ein statischer Server:
