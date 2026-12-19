@@ -13,7 +13,8 @@ Später Portfolio-Baustein auf der persönlichen Webseite. Eigener Flavor: Physi
 - `games/<spiel>/` – ein Ordner pro Spiel: `index.html`, `main.js`, `levels.js`, `SPEC.md`.
 - `shared/` – geteilte Bausteine ohne Spielbezug: `loop.js` (Spielschleife), `input.js` (Eingabe),
   `audio.js` (Ton), `highscores.js` (Bestenliste), `palette.js` (Farben), `arcade.css` (Layout von
-  Spielfeld, HUD, Overlay und Leiste). Spiele binden sie über `../../shared/` ein.
+  Spielfeld, HUD, Overlay, Leiste und Knopfleiste). Gehaltene Knöpfe: `input.held(name)` gilt für Tasten
+  (`bindings`) und für eingeblendete Knöpfe (`data-hold="name"` im HTML, `class="has-pad"` am `body`). Spiele binden sie über `../../shared/` ein.
   Ein Baustein kommt erst hierher, wenn ein zweites Spiel ihn braucht.
 
 ## Konventionen
@@ -34,9 +35,9 @@ Später Portfolio-Baustein auf der persönlichen Webseite. Eigener Flavor: Physi
 |---|---|---|---|
 | 1 | Gitterbrecher (Breakout-Prinzip) | `games/breakout` | veröffentlicht, auch auf dem Handy getestet; Levels 3–5 noch ungetestet |
 | 2 | Impulsduell (Pong-Prinzip) | `games/pong` | spielbar auf `develop`, alle 7 Schritte erledigt; Abnahme durch den Entwickler offen (#13), noch nicht auf der Startseite verlinkt |
-| 3 | Sinkflug (Lunar-Lander-Prinzip) | `games/lander` | `SPEC.md` als Entwurf, wartet auf Abnahme |
-| 4 | Trümmerfeld (Asteroids-Prinzip) | `games/asteroids` | `SPEC.md` als Entwurf, wartet auf Abnahme |
-| 5 | Kettenreaktion (Snake-Prinzip) | `games/snake` | `SPEC.md` als Entwurf, wartet auf Abnahme |
+| 3 | Sinkflug (Lunar-Lander-Prinzip) | `games/lander` | `SPEC.md` abgenommen, in Umsetzung auf `develop` (Tickets #15–#20) |
+| 4 | Trümmerfeld (Asteroids-Prinzip) | `games/asteroids` | `SPEC.md` abgenommen, Umsetzung steht aus (Tickets #22–#27) |
+| 5 | Kettenreaktion (Snake-Prinzip) | `games/snake` | `SPEC.md` abgenommen, Umsetzung steht aus (Tickets #29–#33) |
 
 Tickets: Jeder Schritt eines Spiels ist ein GitHub-Issue mit Checkliste, Label pro Spiel
 (`gitterbrecher`, `impulsduell`, …) und Meilenstein pro Spiel. Der Pull-Request eines Schritts

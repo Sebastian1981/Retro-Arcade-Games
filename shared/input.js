@@ -1,8 +1,19 @@
 // Eingabe für Tastatur, Maus und Touch. Geteilt von allen Spielen, ohne Spielbezug.
 // Liefert eine horizontale Achse (Tasten), eine absolute Zeigerposition (Maus),
-// eine relative Ziehbewegung (Touch) und einmalige Aktionen (Start, Pause, Ton).
-export function createInput(canvas, logicalWidth) {
+// eine relative Ziehbewegung (Touch), einmalige Aktionen (Start, Pause, Ton) und
+// gehaltene Knöpfe (held), die von Tasten und von eingeblendeten Knöpfen bedient werden.
+//
+// bindings ordnet einem Knopfnamen Tasten zu, z. B. { thrust: ['ArrowUp', 'KeyW'] }.
+// Eingeblendete Knöpfe sind Elemente mit data-hold="<name>" im Dokument.
+const DEFAULT_BINDINGS = {
+  left: ['ArrowLeft', 'KeyA'],
+  right: ['ArrowRight', 'KeyD'],
+};
+
+export function createInput(canvas, logicalWidth, { bindings = {} } = {}) {
   const keys = new Set();
+  const holds = { ...DEFAULT_BINDINGS, ...bindings };
+  const virtual = new Set(); // Namen der gerade gedrückten eingeblendeten Knöpfe
   let absX = null;
   let dragDX = 0;
   let action = false;
@@ -15,7 +26,7 @@ export function createInput(canvas, logicalWidth) {
   const onButton = (e) => e.target instanceof Element && e.target.closest('button, a');
 
   window.addEventListener('keydown', (e) => {
-    if (['ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) e.preventDefault();
     keys.add(e.code);
     if (e.repeat) return;
     if (e.code === 'Space' || e.code === 'Enter') action = true;
@@ -53,6 +64,34 @@ export function createInput(canvas, logicalWidth) {
   window.addEventListener('pointerup', endTouch);
   window.addEventListener('pointercancel', endTouch);
 
+  // Eingeblendete Knöpfe: Jeder fängt seinen eigenen Zeiger, dadurch funktionieren
+  // mehrere Finger gleichzeitig (Multi-Touch) und ein Abrutschen lässt den Knopf los.
+  for (const button of document.querySelectorAll('[data-hold]')) {
+    const name = button.dataset.hold;
+    const press = (e) => {
+      e.preventDefault();
+      // Kann fehlschlagen, wenn der Zeiger schon wieder weg ist; der Knopf funktioniert trotzdem.
+      try { button.setPointerCapture(e.pointerId); } catch { /* ohne Zeigerfang weiter */ }
+      virtual.add(name);
+      button.classList.add('held');
+    };
+    const release = () => {
+      virtual.delete(name);
+      button.classList.remove('held');
+    };
+    button.addEventListener('pointerdown', press);
+    button.addEventListener('pointerup', release);
+    button.addEventListener('pointercancel', release);
+    button.addEventListener('lostpointercapture', release);
+    button.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+  // Die Knopfleiste zeigt sich nur auf Geräten mit Touch-Bedienung (siehe arcade.css).
+  if (window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0) {
+    document.body.classList.add('touch');
+  }
+
+  const held = (name) => virtual.has(name) || (holds[name] || []).some((code) => keys.has(code));
+
   const take = (get, reset) => () => {
     const v = get();
     reset();
@@ -60,10 +99,9 @@ export function createInput(canvas, logicalWidth) {
   };
 
   return {
+    held,
     axis() {
-      const left = keys.has('ArrowLeft') || keys.has('KeyA');
-      const right = keys.has('ArrowRight') || keys.has('KeyD');
-      return (right ? 1 : 0) - (left ? 1 : 0);
+      return (held('right') ? 1 : 0) - (held('left') ? 1 : 0);
     },
     takeAbsX: take(() => absX, () => { absX = null; }),
     takeDragDX: take(() => dragDX, () => { dragDX = 0; }),

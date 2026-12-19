@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#50459b">
+  <title>Sinkflug</title>
+  <link rel="stylesheet" href="../../shared/arcade.css">
+</head>
+<body class="has-pad">
+  <div id="frame">
+    <canvas id="screen" width="240" height="320"></canvas>
+    <div id="hud">
+      <span id="score"></span>
+      <span id="fuel" class="right"></span>
+      <span id="level"></span>
+      <span id="physics" class="right"></span>
+    </div>
+    <div id="overlay"></div>
+  </div>
+  <div id="pad">
+    <div class="group">
+      <button type="button" data-hold="left" aria-label="Links drehen">◄</button>
+      <button type="button" data-hold="right" aria-label="Rechts drehen">►</button>
+    </div>
+    <div class="group">
+      <button type="button" class="wide" data-hold="thrust">Schub</button>
+    </div>
+  </div>
+  <nav id="bar">
+    <a href="../../index.html">← Spiele</a>
+  </nav>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

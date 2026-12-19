@@ -1,6 +1,7 @@
 /* Gemeinsames Layout aller Spiele: Spielfeld 3:4, HUD und Overlay als HTML, Leiste darunter. */
 :root {
   --bar: 48px;
+  --pad: 0px; /* Höhe der Knopfleiste, nur auf Touch-Geräten in Spielen mit Knöpfen */
   --border: #50459b;
   --text: #887ecb;
   --accent: #c9d487;
@@ -35,7 +36,7 @@ body {
 /* Spielfeld 3:4, so groß wie Breite und Höhe es zulassen */
 #frame {
   position: relative;
-  width: min(100vw, calc((100dvh - var(--bar)) * 0.75));
+  width: min(100vw, calc((100dvh - var(--bar) - var(--pad)) * 0.75));
   aspect-ratio: 3 / 4;
   container-type: inline-size;
   background: #000;
@@ -97,6 +98,32 @@ body {
 
 .blink { color: #fff; animation: blink 1s steps(2, jump-none) infinite; }
 @keyframes blink { 50% { opacity: 0.25; } }
+
+/* Knopfleiste für gehaltene Knöpfe (Drehen, Schub, Feuer). Die Klasse touch setzt input.js. */
+body.touch.has-pad { --pad: 84px; }
+#pad { display: none; }
+body.touch #pad {
+  display: flex;
+  width: min(100vw, 480px);
+  height: var(--pad);
+  padding: 0 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+#pad .group { display: flex; gap: 10px; }
+#pad button {
+  width: 68px;
+  height: 64px;
+  font: inherit;
+  font-size: 20px;
+  text-transform: inherit;
+  color: #000;
+  background: var(--text);
+  border: 0;
+  touch-action: none;
+}
+#pad button.wide { width: 96px; font-size: 14px; }
+#pad button.held { background: #fff; }
 
 #bar {
   height: var(--bar);
