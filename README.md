@@ -1,2 +1,52 @@
 # Retro-Arcade-Games
-Classic arcade games in the browser, built using agentic coding
+
+Kleine Arcade-Spiele im Stil der Heimcomputer der 80er, direkt im Browser spielbar.
+Gedacht für eine Spielpause von fünf Minuten. Eigener Dreh: Physik spielt sichtbar mit.
+
+**Spielen:** https://sebastian1981.github.io/Retro-Arcade-Games/
+
+Das Projekt entsteht mit Agentic Coding (Claude Code): Spezifikation zuerst, dann kleine,
+geprüfte Schritte. Die Konventionen dafür stehen in [CLAUDE.md](CLAUDE.md).
+
+## Spiele
+
+| Spiel | Prinzip | Physik | Stand |
+|---|---|---|---|
+| [Gitterbrecher](games/breakout/) | Bausteine mit Schläger und Teilchen zerlegen | Elastische Stöße, Impulsübertrag vom Schläger, Trümmer unter Schwerkraft | spielbar |
+| Lunar Lander (Arbeitstitel) | Sanft landen mit begrenztem Treibstoff | Gravitation, Schub | geplant |
+| Asteroids (Arbeitstitel) | Im Weltraum ausweichen und schießen | Trägheit, Schub, Bildschirmumlauf | geplant |
+| Pong (Arbeitstitel) | Duell gegen den Computer | Reflexion, verzögert folgender Gegner | geplant |
+| Snake (Arbeitstitel) | Wachsen, ohne sich zu beißen | – | geplant |
+
+Die Auswahl der Spiele 2 bis 5 ist ein Vorschlag und noch nicht endgültig.
+Jedes Spiel bekommt einen eigenen Namen und eigene Grafiken; Details stehen in der jeweiligen `SPEC.md`.
+
+## Steuerung
+
+Alle Spiele laufen mit Tastatur, Maus und Touch und passen sich an Desktop und Handy an.
+Die Tasten stehen auf dem Startbildschirm des jeweiligen Spiels.
+
+## Technik
+
+- Reines Frontend: HTML, CSS und JavaScript (ES-Module) mit Canvas 2D. Keine Frameworks, kein Build-Schritt.
+- Läuft vollständig im Browser, statisch gehostet über GitHub Pages. Kein Server, keine laufenden Kosten.
+- Highscores liegen lokal im Browser (`localStorage`) und sind damit nicht fälschungssicher.
+- Ton wird über Web Audio erzeugt, es gibt keine Audiodateien.
+
+## Aufbau
+
+    index.html          Startseite mit der Spieleliste
+    games/<spiel>/      ein Ordner pro Spiel, mit eigener SPEC.md
+    CLAUDE.md           Konventionen und Projektplan
+
+## Lokal starten
+
+ES-Module laufen nicht über `file://`, deshalb ein kleiner statischer Server:
+
+    python -m http.server 8080
+
+Dann http://localhost:8080 öffnen.
+
+## Lizenz
+
+Siehe [LICENSE](LICENSE).

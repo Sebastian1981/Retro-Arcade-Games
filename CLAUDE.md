@@ -28,10 +28,33 @@ Später Portfolio-Baustein auf der persönlichen Webseite. Eigener Flavor: Physi
 - `localStorage`-Schlüssel: `rag.<spiel>.<name>`.
 - Ton über Web Audio (synthetisiert, keine Audiodateien), abschaltbar.
 
+## Projektplan
+| Nr. | Spiel | Ordner | Stand |
+|---|---|---|---|
+| 1 | Gitterbrecher (Breakout-Prinzip) | `games/breakout` | spielbar; Touch auf echtem Handy und Levels 3–5 noch ungetestet |
+| 2–5 | Vorschlag: Lunar Lander, Asteroids, Pong, Snake | – | Auswahl und Reihenfolge noch nicht endgültig |
+
+Nächste Schritte:
+1. Gitterbrecher über GitHub Pages veröffentlichen, auf dem Handy testen.
+2. Zweites Spiel festlegen und nach der Arbeitsweise unten bauen.
+3. Dabei `loop.js`, `input.js`, `audio.js`, `highscores.js` nach `shared/` verschieben.
+
+Diese Tabelle und die Spieleliste in `README.md` und `index.html` bei jedem neuen Spiel
+oder Standwechsel im selben Commit aktualisieren.
+
 ## Arbeitsweise
-- Pro Spiel zuerst `SPEC.md` (Regeln, Steuerung, Levels, Technik), dann minimale spielbare Version, dann ausbauen.
-- Nach jedem Schritt im Browser testen (Desktop- und Handy-Viewport).
-- Jeder funktionierende Stand ist ein Git-Commit.
+Ziel ist nachvollziehbares Agentic Coding, kein Vibe-Coding: Der Entwickler soll jede Entscheidung
+erklären können. Gitterbrecher entstand noch in einem Zug; ab dem zweiten Spiel gilt:
+1. Zuerst `SPEC.md` (Regeln, Steuerung, Levels, Technik) und ein Plan. Offene Entscheidungen
+   (Name, Auflösung, Physik-Parameter, Level-Ideen) werden gefragt, nicht angenommen.
+   Code erst nach Freigabe der Spezifikation.
+2. In kleinen Schritten bauen (z. B. Bewegung, dann Kollision, dann Levels). Jeder Schritt ist ein
+   eigener Commit und wird kurz erklärt: was, warum, welche Alternative.
+3. Nach jedem Schritt im Browser testen (Desktop- und Handy-Viewport), dann anhalten, damit der
+   Entwickler den Diff lesen und selbst testen kann.
+4. Reine Rechenlogik (Physik, Kollision) bekommt kleine Tests, die ohne Build-Schritt laufen.
+5. Commits auf einem Branch; `main` ist der veröffentlichte Stand (GitHub Pages). Mergen und
+   Pushen nur nach ausdrücklicher Freigabe.
 
 ## Lokal starten
 ES-Module laufen nicht über `file://`, deshalb ein statischer Server:
