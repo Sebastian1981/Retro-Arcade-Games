@@ -16,7 +16,7 @@ geprüfte Schritte. Die Konventionen dafür stehen in [CLAUDE.md](CLAUDE.md).
 | [Sinkflug](games/lander/) | Sanft landen mit begrenztem Treibstoff (Lunar-Lander-Prinzip) | Schwerkraft echter Himmelskörper, Schub, Luftwiderstand | spielbar |
 | [Trümmerfeld](games/asteroids/) | Brocken ausweichen und zerschießen (Asteroids-Prinzip) | Trägheit, Rückstoß, Impulserhaltung beim Teilen | spielbar |
 | [Impulsduell](games/pong/) | Duell gegen den Computer (Pong-Prinzip) | Reflexion, Impulsübertrag, Gegner mit Reaktionszeit | spielbar |
-| Kettenreaktion | Wachsen, ohne sich zu beißen (Snake-Prinzip) | Bonus zerfällt mit Halbwertszeit | geplant, [Spezifikation](games/snake/SPEC.md) |
+| [Kettenreaktion](games/snake/) | Wachsen, ohne sich zu beißen (Snake-Prinzip) | Bonus zerfällt mit Halbwertszeit | spielbar |
 
 Jedes Spiel bekommt einen eigenen Namen und eigene Grafiken; Details stehen in der jeweiligen `SPEC.md`.
 
