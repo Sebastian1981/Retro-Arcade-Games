@@ -79,3 +79,48 @@ export function freeCell(chain, walls, rng) {
 export function decayBonus(t, halfLife) {
   return Math.floor(BONUS_START * 2 ** (-Math.max(0, t) / halfLife));
 }
+
+// --- Wandmuster --------------------------------------------------------------
+
+// Liest ein Wandmuster ein: ROWS Zeilen zu COLS Zeichen, '.' frei, '#' Wand, 'S' Startfeld.
+// Liefert { walls, start }. Fehlerhafte Muster lösen einen Fehler aus, damit ein Tippfehler
+// in den Daten sofort auffällt und nicht erst im Spiel.
+export function parsePattern(rows) {
+  if (rows.length !== ROWS) throw new Error(`Muster hat ${rows.length} Zeilen statt ${ROWS}`);
+  const walls = new Set();
+  let start = null;
+  rows.forEach((row, y) => {
+    if (row.length !== COLS) throw new Error(`Zeile ${y} hat ${row.length} Zeichen statt ${COLS}`);
+    [...row].forEach((ch, x) => {
+      if (ch === '#') walls.add(cellKey(x, y));
+      else if (ch === 'S') {
+        if (start) throw new Error('Muster hat mehr als ein Startfeld');
+        start = { x, y };
+      } else if (ch !== '.') throw new Error(`Unbekanntes Zeichen "${ch}" in Zeile ${y}`);
+    });
+  });
+  if (!start) throw new Error('Muster hat kein Startfeld');
+  return { walls, start };
+}
+
+// Anzahl der Felder, die vom Startfeld aus über freie Nachbarfelder erreichbar sind
+// (Breitensuche, das Startfeld zählt mit).
+export function reachableCount(walls, start) {
+  const seen = new Set([cellKey(start.x, start.y)]);
+  const todo = [start];
+  while (todo.length) {
+    const cell = todo.pop();
+    for (const d of Object.values(DIRS)) {
+      const x = cell.x + d.x;
+      const y = cell.y + d.y;
+      const k = cellKey(x, y);
+      if (x < 0 || x >= COLS || y < 0 || y >= ROWS || walls.has(k) || seen.has(k)) continue;
+      seen.add(k);
+      todo.push({ x, y });
+    }
+  }
+  return seen.size;
+}
+
+// Anzahl aller freien Felder eines Musters.
+export const freeCount = (walls) => COLS * ROWS - walls.size;
