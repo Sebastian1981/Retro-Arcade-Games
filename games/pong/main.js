@@ -1,13 +1,12 @@
 import { createLoop } from '../../shared/loop.js';
 import { createInput } from '../../shared/input.js';
+import { createAudio } from '../../shared/audio.js';
+import { createHighscores } from '../../shared/highscores.js';
 import { PAL } from '../../shared/palette.js';
 import {
   normalize, paddleBounce, reflectWalls, recordSample, delayedValue, opponentStep, rallySpeed,
 } from './physics.js';
 import { levelParams, WIN_POINTS } from './levels.js';
-
-// Stand: Schritt 5 des Plans in SPEC.md. Punkte, Aufschlag, Runden und Levels.
-// Noch ohne Startbildschirm, Pause, Ton und Bestenliste (Schritt 6).
 
 // --- Konstanten (logische Pixel) ---------------------------------------------
 const W = 240;
@@ -32,14 +31,18 @@ const el = {
   level: document.getElementById('level'),
   physics: document.getElementById('physics'),
   overlay: document.getElementById('overlay'),
+  pause: document.getElementById('btn-pause'),
+  mute: document.getElementById('btn-mute'),
 };
 
 const input = createInput(canvas, W);
+const audio = createAudio();
+const scores = createHighscores('rag.pong.scores');
 
 // --- Zustand -----------------------------------------------------------------
 const centered = () => ({ x: (W - PADDLE_W) / 2, v: 0 });
 const S = {
-  mode: 'play', // play | roundwon | gameover
+  mode: 'title', // title | play | paused | roundwon | gameover
   level: 0, // fortlaufend ab 0
   params: levelParams(0),
   score: 0, // Wertung für die Bestenliste
@@ -52,6 +55,7 @@ const S = {
   time: 0, // Spielzeit in s, Zeitstempel für die Beobachtungen des Gegners
   seen: [], // Verlauf dessen, was der Gegner beobachtet: { t, value: { x, approaching } }
   timer: 0,
+  rank: 0, // Platz in der Bestenliste nach Spielende, 0 = nicht dabei
 };
 // Zum Testen im Browser: mit ?debug in der Adresse ist der Zustand unter window.__state lesbar.
 if (new URLSearchParams(location.search).has('debug')) window.__state = S;
@@ -59,6 +63,7 @@ if (new URLSearchParams(location.search).has('debug')) window.__state = S;
 // --- Ablauf: Spiel, Runde, Aufschlag ------------------------------------------
 function newGame() {
   S.score = 0;
+  S.rank = 0;
   startLevel(0);
 }
 
@@ -88,12 +93,19 @@ function serve() {
   const v = normalize(Math.sin(angle), S.serveDir * Math.cos(angle), S.ball.speed);
   S.ball.vx = v.vx;
   S.ball.vy = v.vy;
+  audio.beep(440, 0.05);
 }
 
 // winner: 'player' oder 'opponent'. Der nächste Aufschlag geht zu dem, der den Punkt abgegeben hat.
 function scorePoint(winner) {
   S.points[winner] += 1;
-  if (winner === 'player') S.score += 10 * (S.level + 1);
+  if (winner === 'player') {
+    S.score += 10 * (S.level + 1);
+    audio.beep(660, 0.08);
+    audio.beep(880, 0.1, { delay: 0.08 });
+  } else {
+    audio.beep(200, 0.3, { slide: -120, type: 'sawtooth' });
+  }
 
   if (S.points[winner] < WIN_POINTS) {
     prepareServe(winner === 'player' ? UP : DOWN);
@@ -102,8 +114,10 @@ function scorePoint(winner) {
   if (winner === 'player') {
     S.score += 100 * (S.level + 1);
     S.timer = 2;
+    [523, 659, 784, 1047].forEach((f, i) => audio.beep(f, 0.09, { delay: 0.2 + i * 0.09 }));
     setMode('roundwon');
   } else {
+    S.rank = scores.add(S.score);
     S.timer = 0.8; // kurze Sperre, damit ein Tastendruck aus dem Spiel nicht sofort neu startet
     setMode('gameover');
   }
@@ -158,6 +172,7 @@ function updateBall(dt) {
   const wall = reflectWalls(ball.x, ball.vx, 0, W - BALL);
   ball.x = wall.x;
   ball.vx = wall.vx;
+  if (wall.hit) audio.beep(220, 0.03);
 
   // Schläger treffen nur, wenn das Teilchen auf sie zufliegt und ihre Vorderkante gerade erreicht hat.
   const overlapsX = (paddle) => ball.x + BALL > paddle.x && ball.x < paddle.x + PADDLE_W;
@@ -165,11 +180,13 @@ function updateBall(dt) {
   if (ball.vy > 0 && bottom >= PLAYER_Y && bottom <= PLAYER_Y + PADDLE_H + 3 && overlapsX(S.player)) {
     ball.y = PLAYER_Y - BALL;
     bounceOff(S.player, UP);
+    audio.beep(300, 0.05);
   }
   const opponentFront = OPPONENT_Y + PADDLE_H;
   if (ball.vy < 0 && ball.y <= opponentFront && ball.y >= OPPONENT_Y - 3 && overlapsX(S.opponent)) {
     ball.y = opponentFront;
     bounceOff(S.opponent, DOWN);
+    audio.beep(260, 0.05);
   }
 
   // An einem Schläger vorbei: Punkt für die andere Seite.
@@ -195,14 +212,29 @@ function bounceOff(paddle, direction) {
 }
 
 function update(dt) {
+  if (input.takeMute()) {
+    audio.toggle();
+    renderButtons();
+  }
   const action = input.takeAction();
-  S.time += dt;
+  const pause = input.takePause();
 
   switch (S.mode) {
+    case 'title':
+      if (action) newGame();
+      break;
     case 'play':
+      S.time += dt; // die Spielzeit steht in der Pause still, damit der Gegner nichts "verschläft"
       updatePlayer(dt);
       updateOpponent(dt);
       updateBall(dt);
+      if (pause && S.mode === 'play') setMode('paused');
+      break;
+    case 'paused':
+      // Eingaben verwerfen, damit der Schläger beim Fortsetzen nicht springt.
+      input.takeDragDX();
+      input.takeAbsX();
+      if (pause || action) setMode('play');
       break;
     case 'roundwon':
       updatePlayer(dt);
@@ -219,22 +251,60 @@ function update(dt) {
 function setMode(mode) {
   S.mode = mode;
   renderOverlay();
+  renderButtons();
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && S.mode === 'play') setMode('paused');
+});
+el.pause.addEventListener('click', () => { input.pressPause(); el.pause.blur(); });
+el.mute.addEventListener('click', () => { input.pressMute(); el.mute.blur(); });
 
 // --- Darstellung -------------------------------------------------------------
 const pad = (n, len) => String(n).padStart(len, '0');
+
+function scoreTable() {
+  const list = scores.load();
+  if (!list.length) return '';
+  const rows = list.map((s, i) => {
+    const mark = S.mode === 'gameover' && S.rank === i + 1 ? ' class="new"' : '';
+    return `<li${mark}>${i + 1}. ${pad(s, 6)}</li>`;
+  });
+  return `<p class="small">Bestenliste</p><ol>${rows.join('')}</ol>`;
+}
+
+function renderButtons() {
+  el.pause.textContent = S.mode === 'paused' ? 'Weiter' : 'Pause';
+  el.pause.disabled = !['play', 'paused'].includes(S.mode);
+  el.mute.textContent = audio.muted ? 'Ton: aus' : 'Ton: an';
+}
 
 function renderOverlay() {
   const o = el.overlay;
   o.className = '';
   switch (S.mode) {
+    case 'title':
+      o.className = 'dim';
+      o.innerHTML = `<h1>Impuls&shy;duell</h1>
+        <p>Dein Schläger unten. Der Gegner reagiert mit Verzögerung.</p>
+        <p class="blink">Leertaste oder Tippen</p>
+        <p class="small">← → oder ziehen: Schläger<br>P: Pause &nbsp; M: Ton</p>
+        ${scoreTable()}`;
+      break;
+    case 'paused':
+      o.className = 'dim';
+      o.innerHTML = '<h2>Pause</h2><p class="blink">Weiter mit P oder Tippen</p>';
+      break;
     case 'roundwon':
       o.className = 'hint';
       o.innerHTML = `<h2>Runde gewonnen!</h2><p>Bonus ${100 * (S.level + 1)}</p>`;
       break;
     case 'gameover':
       o.className = 'dim';
-      o.innerHTML = `<h2>Spiel vorbei</h2><p>Punkte ${pad(S.score, 6)}</p>
+      o.innerHTML = `<h2>Spiel vorbei</h2>
+        <p>Punkte ${pad(S.score, 6)}</p>
+        ${S.rank === 1 ? '<p class="new">Neuer Rekord!</p>' : ''}
+        ${scoreTable()}
         <p class="blink">Leertaste oder Tippen</p>`;
       break;
     default:
@@ -251,9 +321,11 @@ function setText(node, key, text) {
 
 function renderHud() {
   setText(el.score, 'score', `Punkte ${pad(S.score, 6)}`);
-  setText(el.best, 'best', `Du ${S.points.player} : ${S.points.opponent} Gegner`);
-  setText(el.level, 'level', `Level ${S.level + 1}`);
-  setText(el.physics, 'physics', '');
+  setText(el.best, 'best', `Rekord ${pad(Math.max(scores.best(), S.score), 6)}`);
+  setText(el.level, 'level', `Level ${S.level + 1}  Du ${S.points.player} : ${S.points.opponent}`);
+  // v: Betrag der Geschwindigkeit des Teilchens, τ: Reaktionszeit des Gegners
+  const v = S.serveTimer > 0 || S.mode === 'title' ? 0 : Math.round(S.ball.speed);
+  setText(el.physics, 'physics', `v ${v} px/s  τ ${Math.round(S.params.reaction * 1000)} ms`);
 }
 
 function drawPaddle(paddle, y, tip) {
@@ -280,7 +352,7 @@ function render() {
   drawPaddle(S.opponent, OPPONENT_Y, PAL.lightred);
   drawPaddle(S.player, PLAYER_Y, PAL.cyan);
 
-  if (S.mode === 'play') {
+  if (S.mode === 'play' || S.mode === 'paused') {
     ctx.fillStyle = PAL.white;
     ctx.fillRect(Math.round(S.ball.x), Math.round(S.ball.y), BALL, BALL);
   }
@@ -289,5 +361,5 @@ function render() {
 }
 
 // --- Start -------------------------------------------------------------------
-newGame();
+setMode('title');
 createLoop({ update, render }).start();
