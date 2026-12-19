@@ -1,6 +1,6 @@
 # Trümmerfeld (Asteroids-Prinzip)
 
-**Status: abgenommen, Umsetzung steht aus.** Diese Spezifikation ist der Vertrag
+**Status: umgesetzt, spielbar auf `develop`.** Abnahme und Feinschliff durch den Entwickler stehen aus (Issue #28). Diese Spezifikation ist der Vertrag
 (siehe „Arbeitsweise ab Spiel 3“ in `CLAUDE.md`).
 
 Ein Schiff treibt schwerelos durch ein Feld aus Gesteinsbrocken und zerschießt sie. Jeder Treffer
@@ -77,16 +77,22 @@ Radien: groß 16, mittel 9, klein 5 px. Massen im Verhältnis 4 : 2 : 1.
 - Ton: kurzer hoher Ton für Schuss, drei Tonhöhen für die Brockengrößen, Dauerton für Schub.
 
 ## Abnahmekriterien
-- [ ] Das Schiff behält seine Geschwindigkeit ohne Schub und lässt sich nur durch Gegenschub bremsen.
-- [ ] Schiff, Schüsse und Brocken laufen an allen vier Rändern um.
-- [ ] Große Brocken teilen sich in zwei mittlere, mittlere in zwei kleine, kleine verschwinden.
-- [ ] Schießen gibt einen sichtbaren Rückstoß; `Σp` im HUD ändert sich beim Teilen nicht.
-- [ ] Kollision mit einem Brocken kostet ein Schiff; danach 2 s Unverwundbarkeit.
-- [ ] Ist das Feld leer, beginnt das nächste Level mit den Werten aus `levels.js`.
-- [ ] Tastatur und Touch-Knöpfe steuern Drehen, Schub und Feuer, auch gleichzeitig.
-- [ ] Start-, Pausen- und Endbildschirm, Ton abschaltbar, Bestenliste wird gespeichert.
-- [ ] Layout passt im Desktop- und im Handy-Viewport, keine Konsolenfehler.
-- [ ] `node --test` ist grün; die Tests decken Umlauf, Teilung mit Impulserhaltung, Rückstoß und Kollision ab.
+Stand nach der Umsetzung. Abgehakt ist, was durch Tests oder im Browser (über `window.__step`) geprüft wurde.
+
+- [x] Das Schiff behält seine Geschwindigkeit ohne Schub und lässt sich nur durch Gegenschub bremsen.
+- [x] Schiff, Schüsse und Brocken laufen an allen vier Rändern um.
+      Schiff und Schüsse im Browser geprüft, Brocken über denselben, getesteten Umlauf (`wrapInto`).
+- [x] Große Brocken teilen sich in zwei mittlere, mittlere in zwei kleine, kleine verschwinden.
+- [x] Schießen gibt einen sichtbaren Rückstoß; `Σp` im HUD ändert sich beim Teilen nicht.
+      Rückstoß gemessen (4 px/s je Schuss). **Nicht beurteilbar:** ob er sich beim Spielen „sichtbar“ anfühlt.
+- [x] Kollision mit einem Brocken kostet ein Schiff; danach 2 s Unverwundbarkeit.
+- [x] Ist das Feld leer, beginnt das nächste Level mit den Werten aus `levels.js`.
+      Geprüft für den Wechsel von Level 1 nach 2; die übrigen Level über die Tests von `levelParams`.
+- [x] Tastatur und Touch-Knöpfe steuern Drehen, Schub und Feuer, auch gleichzeitig.
+      Touch nur mit simulierten Zeigerereignissen geprüft, nicht mit echten Fingern.
+- [x] Start-, Pausen- und Endbildschirm, Ton abschaltbar, Bestenliste wird gespeichert.
+- [x] Layout passt im Desktop- und im Handy-Viewport, keine Konsolenfehler.
+- [x] `node --test` ist grün; die Tests decken Umlauf, Teilung mit Impulserhaltung, Rückstoß und Kollision ab.
 
 ## Plan
 Jeder Schritt ist ein Ticket und ein Pull-Request.
@@ -111,3 +117,25 @@ Vorschläge; mit der Abnahme gelten sie als entschieden.
 5. **Keine gegnerischen Schiffe und kein Notsprung.** Das hält den Umfang klein.
 6. **Brocken stoßen nicht untereinander.** Alternative: elastische Stöße zwischen Brocken;
    physikalisch reizvoll, aber deutlich mehr Aufwand und schwerer abzustimmen.
+
+## Entscheidungen während der Umsetzung
+1. **Rückstoß ohne Tempolimit.** Der Rückstoß wird nicht auf die Höchstgeschwindigkeit begrenzt; er ist klein,
+   und die Grenze greift beim nächsten Schub wieder.
+2. **Kollisionen über den Rand hinweg.** Der Abstand wird auf dem Torus gemessen (`torusDistance`), damit ein
+   Brocken, der halb auf der anderen Seite erscheint, dort auch trifft und getroffen wird.
+3. **Zusatzgeschwindigkeit beim Teilen: zufällig 15 bis 30 px/s.** Die Spezifikation nennt keinen Wert.
+4. **Brocken drehen sich langsam.** Reine Darstellung, geht nicht in die Physik ein.
+5. **Kollisionskreis des Schiffs: 5 px**, etwas kleiner als die Zeichnung, damit Streifer an den Flügelspitzen nicht zählen.
+6. **Schüsse, die beim Verlust schon unterwegs sind, treffen und zählen weiter.**
+7. **1,5 s Pause zwischen zwei Levels**, in der das Schiff steuerbar bleibt.
+8. **Pause endet nur mit P oder dem Knopf**, nicht mit der Leertaste, weil sie Feuer ist.
+9. **Triebwerkston als Folge kurzer Töne** statt eines Dauertons, wie bei Sinkflug.
+10. **`Σp` als Betrag** des Gesamtimpulses in Masse mal px/s (Massen 4, 2, 1), `|v|` in px/s.
+11. **Tests für die Level-Daten** (`levels.test.js`) und die Zusatzschiff-Regel (`extraShips`).
+12. **„Pfeil hoch“ ausgeschrieben** im Startbildschirm: Die Schrift der Overlays hat kein Zeichen für „↑“.
+
+### Für die Abnahme aufgefallen
+- **Neustart in der Mitte:** Liegt dort gerade ein Brocken, schützen die 2 s Unverwundbarkeit; ist er danach
+  noch da, geht das nächste Schiff verloren. Eine Alternative wäre, mit dem Neustart zu warten, bis die Mitte frei ist.
+- **Vier Knöpfe in einer Reihe** passen bei 375 px Breite gerade so. Auf schmaleren Handys ungeprüft.
+- Tempo, Brockenzahl und Rückstoß sind unverändert die Startwerte der Spezifikation.

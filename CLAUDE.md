@@ -36,8 +36,8 @@ Später Portfolio-Baustein auf der persönlichen Webseite. Eigener Flavor: Physi
 | 1 | Gitterbrecher (Breakout-Prinzip) | `games/breakout` | veröffentlicht, auch auf dem Handy getestet; Levels 3–5 noch ungetestet |
 | 2 | Impulsduell (Pong-Prinzip) | `games/pong` | spielbar auf `develop`, alle 7 Schritte erledigt; Abnahme durch den Entwickler offen (#13), noch nicht auf der Startseite verlinkt |
 | 3 | Sinkflug (Lunar-Lander-Prinzip) | `games/lander` | spielbar auf `develop`, alle 6 Schritte erledigt; Abnahme durch den Entwickler offen (#21) |
-| 4 | Trümmerfeld (Asteroids-Prinzip) | `games/asteroids` | `SPEC.md` abgenommen, in Umsetzung auf `develop` (Tickets #22–#27) |
-| 5 | Kettenreaktion (Snake-Prinzip) | `games/snake` | `SPEC.md` abgenommen, Umsetzung steht aus (Tickets #29–#33) |
+| 4 | Trümmerfeld (Asteroids-Prinzip) | `games/asteroids` | spielbar auf `develop`, alle 6 Schritte erledigt; Abnahme durch den Entwickler offen (#28) |
+| 5 | Kettenreaktion (Snake-Prinzip) | `games/snake` | `SPEC.md` abgenommen, in Umsetzung auf `develop` (Tickets #29–#33) |
 
 Tickets: Jeder Schritt eines Spiels ist ein GitHub-Issue mit Checkliste, Label pro Spiel
 (`gitterbrecher`, `impulsduell`, …) und Meilenstein pro Spiel. Der Pull-Request eines Schritts
