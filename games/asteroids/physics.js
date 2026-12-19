@@ -41,3 +41,40 @@ export function stepShip(ship, { turn, thrusting, dt }) {
   }
   return { ...ship, angle, vx, vy, x: ship.x + vx * dt, y: ship.y + vy * dt };
 }
+
+// --- Schüsse -----------------------------------------------------------------
+export const SHOT_SPEED = 200; // px/s, zusätzlich zur Geschwindigkeit des Schiffs
+export const RECOIL = 4; // px/s, die das Schiff pro Schuss entgegen der Schussrichtung erhält
+export const MAX_SHOTS = 4; // gleichzeitig im Feld
+export const SHOT_LIFE = 1.2; // s
+export const FIRE_INTERVAL = 0.25; // s zwischen zwei Schüssen bei gehaltener Taste (4 pro Sekunde)
+export const NOSE = 7; // Abstand der Schiffsnase vom Mittelpunkt
+
+// Darf geschossen werden? shots: Schüsse im Feld, cooldown: Restzeit bis zum nächsten Schuss.
+export function canFire(shots, cooldown) {
+  return cooldown <= 0 && shots.length < MAX_SHOTS;
+}
+
+// Feuert einen Schuss ab. Liefert den Schuss und das Schiff nach dem Rückstoß.
+// Der Schuss startet an der Nase und erbt die Geschwindigkeit des Schiffs (vor dem Rückstoß).
+// Der Rückstoß ist Impulserhaltung im Kleinen: Der Schuss fliegt nach vorn, das Schiff
+// bekommt einen kleinen Stoß nach hinten.
+export function fireShot(ship) {
+  const dir = heading(ship.angle);
+  const shot = {
+    x: ship.x + dir.x * NOSE,
+    y: ship.y + dir.y * NOSE,
+    vx: ship.vx + dir.x * SHOT_SPEED,
+    vy: ship.vy + dir.y * SHOT_SPEED,
+    life: SHOT_LIFE,
+  };
+  return { shot, ship: { ...ship, vx: ship.vx - dir.x * RECOIL, vy: ship.vy - dir.y * RECOIL } };
+}
+
+// Ein Zeitschritt für alle Schüsse: bewegen, altern, abgelaufene entfernen.
+// Der Umlauf am Rand kommt vom Aufrufer (wrapInto), weil er das Feld kennt.
+export function stepShots(shots, dt) {
+  return shots
+    .map((s) => ({ ...s, x: s.x + s.vx * dt, y: s.y + s.vy * dt, life: s.life - dt }))
+    .filter((s) => s.life > 0);
+}
