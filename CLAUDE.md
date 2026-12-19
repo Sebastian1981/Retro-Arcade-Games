@@ -33,7 +33,7 @@ Später Portfolio-Baustein auf der persönlichen Webseite. Eigener Flavor: Physi
 | Nr. | Spiel | Ordner | Stand |
 |---|---|---|---|
 | 1 | Gitterbrecher (Breakout-Prinzip) | `games/breakout` | veröffentlicht, auch auf dem Handy getestet; Levels 3–5 noch ungetestet |
-| 2 | Impulsduell (Pong-Prinzip) | `games/pong` | `SPEC.md` freigegeben; Schritte 1–5 von 7 erledigt (Punkte, Runden, Levels), Stand auf `develop`, noch nicht auf der Startseite verlinkt |
+| 2 | Impulsduell (Pong-Prinzip) | `games/pong` | spielbar auf `develop`, alle 7 Schritte erledigt; Abnahme durch den Entwickler offen (#13), noch nicht auf der Startseite verlinkt |
 | 3 | Sinkflug (Lunar-Lander-Prinzip) | `games/lander` | `SPEC.md` als Entwurf, wartet auf Abnahme |
 | 4 | Trümmerfeld (Asteroids-Prinzip) | `games/asteroids` | `SPEC.md` als Entwurf, wartet auf Abnahme |
 | 5 | Kettenreaktion (Snake-Prinzip) | `games/snake` | `SPEC.md` als Entwurf, wartet auf Abnahme |
@@ -46,10 +46,9 @@ enthält `Closes #N`, damit das Issue beim Mergen automatisch schließt. Das wir
 Veröffentlicht unter https://sebastian1981.github.io/Retro-Arcade-Games/ (GitHub Pages, Branch `main`, Ordner `/`).
 
 Nächste Schritte:
-1. Impulsduell fertigstellen: Schritte 5 bis 7 (Issues #10 bis #12), danach Feinschliff (#13).
-2. Spezifikationen der Spiele 3 bis 5 abnehmen, dann pro Spiel Meilenstein und Tickets anlegen.
-3. Spiele 3 bis 5 nach „Arbeitsweise ab Spiel 3“ umsetzen, Reihenfolge: Sinkflug, Trümmerfeld,
+1. Spiele 3 bis 5 nach „Arbeitsweise ab Spiel 3“ umsetzen, Reihenfolge: Sinkflug, Trümmerfeld,
    Kettenreaktion (Sinkflug führt die Touch-Knöpfe ein, die Trümmerfeld wiederverwendet).
+2. Abnahme und Feinschliff aller Spiele durch den Entwickler (#13, #21, #28, #34), danach `develop` nach `main`.
 
 Diese Tabelle und die Spieleliste in `README.md` und `index.html` bei jedem neuen Spiel
 oder Standwechsel im selben Commit aktualisieren.
