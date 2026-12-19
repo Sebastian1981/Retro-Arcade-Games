@@ -110,3 +110,7 @@ Nicht in der abgenommenen Spezifikation enthalten oder abweichend davon, unterwe
    Klasse `touch` am `body`, wenn `pointer: coarse` zutrifft oder das Gerät Berührungspunkte meldet.
    Grund: Tablets und Laptops mit Touchscreen melden oft `pointer: fine` und bekämen sonst keine Knöpfe.
    Auf einem Touch-Laptop erscheint die Leiste damit auch; sie stört die Tastatur nicht.
+2. **Höhenangabe am Pfeil als Text im Canvas.** Die Konvention verlangt Text als HTML; diese eine
+   Angabe hängt an einer bewegten Marke und wäre als HTML nur umständlich mitzuführen.
+3. **Anzeige in Metern und m/s** statt in Pixeln, umgerechnet mit dem Maßstab 12 px pro m.
+   Die Landegrenzen aus der Spezifikation entsprechen damit 2,5 m/s (sinken) und 1,25 m/s (seitlich).
