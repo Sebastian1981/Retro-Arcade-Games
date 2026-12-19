@@ -1,6 +1,6 @@
 # Sinkflug (Lunar-Lander-Prinzip)
 
-**Status: umgesetzt, spielbar auf `develop`.** Abnahme und Feinschliff durch den Entwickler stehen aus (Issue #21). Diese Spezifikation ist der Vertrag
+**Status: umgesetzt und veröffentlicht.** Vom Entwickler gespielt und abgenommen am 19.12.2026 (Issue #21), ohne Änderungswünsche. Diese Spezifikation ist der Vertrag
 (siehe „Arbeitsweise ab Spiel 3“ in `CLAUDE.md`).
 
 Eine Landefähre sinkt auf einen Himmelskörper. Mit begrenztem Treibstoff muss sie auf einer Plattform

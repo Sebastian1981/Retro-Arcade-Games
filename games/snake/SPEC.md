@@ -1,6 +1,6 @@
 # Kettenreaktion (Snake-Prinzip)
 
-**Status: umgesetzt, spielbar auf `develop`.** Abnahme und Feinschliff durch den Entwickler stehen aus (Issue #34). Diese Spezifikation ist der Vertrag
+**Status: umgesetzt und veröffentlicht.** Vom Entwickler gespielt und abgenommen am 19.12.2026 (Issue #34), ohne Änderungswünsche. Diese Spezifikation ist der Vertrag
 (siehe „Arbeitsweise ab Spiel 3“ in `CLAUDE.md`).
 
 Eine Kette aus Teilchen wandert durch eine Kammer und fängt Neutronen ein. Jedes eingefangene

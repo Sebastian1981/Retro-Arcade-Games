@@ -35,10 +35,10 @@ Später Portfolio-Baustein auf der persönlichen Webseite. Eigener Flavor: Physi
 | Nr. | Spiel | Ordner | Stand |
 |---|---|---|---|
 | 1 | Gitterbrecher (Breakout-Prinzip) | `games/breakout` | veröffentlicht, auch auf dem Handy getestet; Levels 3–5 noch ungetestet |
-| 2 | Impulsduell (Pong-Prinzip) | `games/pong` | spielbar auf `develop`, alle 7 Schritte erledigt; Abnahme durch den Entwickler offen (#13), noch nicht auf der Startseite verlinkt |
-| 3 | Sinkflug (Lunar-Lander-Prinzip) | `games/lander` | spielbar auf `develop`, alle 6 Schritte erledigt; Abnahme durch den Entwickler offen (#21) |
-| 4 | Trümmerfeld (Asteroids-Prinzip) | `games/asteroids` | spielbar auf `develop`, alle 6 Schritte erledigt; Abnahme durch den Entwickler offen (#28) |
-| 5 | Kettenreaktion (Snake-Prinzip) | `games/snake` | spielbar auf `develop`, alle 5 Schritte erledigt; Abnahme durch den Entwickler offen (#34) |
+| 2 | Impulsduell (Pong-Prinzip) | `games/pong` | veröffentlicht; vom Entwickler abgenommen am 19.12.2026 (#13) |
+| 3 | Sinkflug (Lunar-Lander-Prinzip) | `games/lander` | veröffentlicht; vom Entwickler abgenommen am 19.12.2026 (#21) |
+| 4 | Trümmerfeld (Asteroids-Prinzip) | `games/asteroids` | veröffentlicht; vom Entwickler abgenommen am 19.12.2026 (#28) |
+| 5 | Kettenreaktion (Snake-Prinzip) | `games/snake` | veröffentlicht; vom Entwickler abgenommen am 19.12.2026 (#34) |
 
 Tickets: Jeder Schritt eines Spiels ist ein GitHub-Issue mit Checkliste, Label pro Spiel
 (`gitterbrecher`, `impulsduell`, …) und Meilenstein pro Spiel. Der Pull-Request eines Schritts
@@ -48,9 +48,9 @@ enthält `Closes #N`, damit das Issue beim Mergen automatisch schließt. Das wir
 Veröffentlicht unter https://sebastian1981.github.io/Retro-Arcade-Games/ (GitHub Pages, Branch `main`, Ordner `/`).
 
 Nächste Schritte:
-1. Abnahme und Feinschliff aller Spiele durch den Entwickler auf `develop` (#13, #21, #28, #34).
-   Jede Spezifikation nennt unter „Für die Abnahme aufgefallen“, worauf dabei zu achten ist.
-2. Danach ein Pull-Request von `develop` nach `main`; den merged der Entwickler.
+1. Alle fünf geplanten Spiele sind veröffentlicht. Feinschliff, der beim Spielen auffällt, wird als
+   Ticket gesammelt und wie bisher über `develop` umgesetzt.
+2. Einbindung in die persönliche Webseite als Portfolio-Baustein.
 
 Diese Tabelle und die Spieleliste in `README.md` und `index.html` bei jedem neuen Spiel
 oder Standwechsel im selben Commit aktualisieren.
