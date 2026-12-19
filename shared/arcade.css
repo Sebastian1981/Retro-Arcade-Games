@@ -1,3 +1,4 @@
+/* Gemeinsames Layout aller Spiele: Spielfeld 3:4, HUD und Overlay als HTML, Leiste darunter. */
 :root {
   --bar: 48px;
   --border: #50459b;

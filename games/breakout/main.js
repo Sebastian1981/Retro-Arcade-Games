@@ -3,6 +3,7 @@ import { createLoop } from '../../shared/loop.js';
 import { createInput } from '../../shared/input.js';
 import { createAudio } from '../../shared/audio.js';
 import { createHighscores } from '../../shared/highscores.js';
+import { PAL } from '../../shared/palette.js';
 
 // --- Konstanten (logische Pixel) ---------------------------------------------
 const W = 240;
@@ -23,13 +24,6 @@ const MOMENTUM = 0.18; // Anteil der Schlägergeschwindigkeit, der aufs Teilchen
 const GRAVITY = 420; // px/s² für Trümmer
 const START_LIVES = 3;
 
-// 16-Farben-Palette im Stil der Heimcomputer der 80er.
-const PAL = {
-  black: '#000000', white: '#ffffff', red: '#9f4e44', cyan: '#6abfc6',
-  purple: '#a057a3', green: '#5cab5e', blue: '#50459b', yellow: '#c9d487',
-  orange: '#a1683c', brown: '#6d5412', lightred: '#cb7e75', darkgrey: '#626262',
-  grey: '#898989', lightgreen: '#9ae29b', lightblue: '#887ecb', lightgrey: '#adadad',
-};
 const BRICK_COLORS = {
   1: PAL.cyan, 2: PAL.lightgreen, 3: PAL.yellow, 4: PAL.lightred, 5: PAL.purple, 6: PAL.lightblue,
 };
