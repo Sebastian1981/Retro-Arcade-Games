@@ -1,7 +1,8 @@
 // Eingabe für Tastatur, Maus und Touch. Geteilt von allen Spielen, ohne Spielbezug.
 // Liefert eine horizontale Achse (Tasten), eine absolute Zeigerposition (Maus),
-// eine relative Ziehbewegung (Touch), einmalige Aktionen (Start, Pause, Ton) und
-// gehaltene Knöpfe (held), die von Tasten und von eingeblendeten Knöpfen bedient werden.
+// eine relative Ziehbewegung (Touch), einmalige Aktionen (Start, Pause, Ton),
+// gehaltene Knöpfe (held), die von Tasten und von eingeblendeten Knöpfen bedient werden,
+// einzelne Tastendrücke in ihrer Reihenfolge (takePresses) und Wischgesten (takeSwipe).
 //
 // bindings ordnet einem Knopfnamen Tasten zu, z. B. { thrust: ['ArrowUp', 'KeyW'] }.
 // Eingeblendete Knöpfe sind Elemente mit data-hold="<name>" im Dokument.
@@ -9,6 +10,8 @@ const DEFAULT_BINDINGS = {
   left: ['ArrowLeft', 'KeyA'],
   right: ['ArrowRight', 'KeyD'],
 };
+const SWIPE_DISTANCE = 20; // CSS-Pixel, ab denen eine Bewegung als Wisch zählt
+const QUEUE_LIMIT = 8; // mehr Tastendrücke oder Wische werden nicht aufgehoben
 
 export function createInput(canvas, logicalWidth, { bindings = {} } = {}) {
   const keys = new Set();
@@ -19,7 +22,9 @@ export function createInput(canvas, logicalWidth, { bindings = {} } = {}) {
   let action = false;
   let pause = false;
   let mute = false;
-  let touch = null; // { id, lastX, startX, startT, moved }
+  let touch = null; // { id, lastX, lastY, swipeX, swipeY, startT, moved }
+  let presses = []; // Tasten-Codes in der Reihenfolge, in der sie gedrückt wurden
+  let swipes = []; // Richtungen 'up' | 'down' | 'left' | 'right'
 
   const scale = () => canvas.getBoundingClientRect().width / logicalWidth;
   const toLogicalX = (clientX) => (clientX - canvas.getBoundingClientRect().left) / scale();
@@ -29,6 +34,7 @@ export function createInput(canvas, logicalWidth, { bindings = {} } = {}) {
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) e.preventDefault();
     keys.add(e.code);
     if (e.repeat) return;
+    if (presses.length < QUEUE_LIMIT) presses.push(e.code);
     if (e.code === 'Space' || e.code === 'Enter') action = true;
     if (e.code === 'KeyP' || e.code === 'Escape') pause = true;
     if (e.code === 'KeyM') mute = true;
@@ -42,7 +48,10 @@ export function createInput(canvas, logicalWidth, { bindings = {} } = {}) {
       absX = toLogicalX(e.clientX);
       action = true;
     } else if (!touch) {
-      touch = { id: e.pointerId, lastX: e.clientX, startT: e.timeStamp, moved: 0 };
+      touch = {
+        id: e.pointerId, lastX: e.clientX, lastY: e.clientY,
+        swipeX: e.clientX, swipeY: e.clientY, startT: e.timeStamp, moved: 0,
+      };
     }
   });
   window.addEventListener('pointermove', (e) => {
@@ -50,9 +59,21 @@ export function createInput(canvas, logicalWidth, { bindings = {} } = {}) {
       absX = toLogicalX(e.clientX);
     } else if (touch && e.pointerId === touch.id) {
       const d = e.clientX - touch.lastX;
+      touch.moved += Math.abs(d) + Math.abs(e.clientY - touch.lastY);
       touch.lastX = e.clientX;
-      touch.moved += Math.abs(d);
+      touch.lastY = e.clientY;
       dragDX += d / scale();
+
+      // Wisch: ab SWIPE_DISTANCE gilt die größere der beiden Achsen. Danach zählt die Strecke
+      // neu ab der aktuellen Stelle, sodass ein Finger ohne Absetzen mehrere Wische machen kann.
+      const sx = e.clientX - touch.swipeX;
+      const sy = e.clientY - touch.swipeY;
+      if (Math.max(Math.abs(sx), Math.abs(sy)) >= SWIPE_DISTANCE) {
+        const dir = Math.abs(sx) > Math.abs(sy) ? (sx > 0 ? 'right' : 'left') : (sy > 0 ? 'down' : 'up');
+        if (swipes.length < QUEUE_LIMIT) swipes.push(dir);
+        touch.swipeX = e.clientX;
+        touch.swipeY = e.clientY;
+      }
     }
   });
   const endTouch = (e) => {
@@ -106,6 +127,12 @@ export function createInput(canvas, logicalWidth, { bindings = {} } = {}) {
     takeAbsX: take(() => absX, () => { absX = null; }),
     takeDragDX: take(() => dragDX, () => { dragDX = 0; }),
     takeAction: take(() => action, () => { action = false; }),
+    // Alle Tastendrücke seit dem letzten Aufruf, als Liste von Codes (z. B. 'ArrowUp').
+    takePresses: take(() => presses, () => { presses = []; }),
+    // Der älteste noch nicht abgeholte Wisch oder null.
+    takeSwipe() {
+      return swipes.shift() || null;
+    },
     takePause: take(() => pause, () => { pause = false; }),
     takeMute: take(() => mute, () => { mute = false; }),
     pressPause() { pause = true; },
