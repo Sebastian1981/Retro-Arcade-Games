@@ -4,10 +4,10 @@ import { PAL } from '../../shared/palette.js';
 import {
   stepShip, burnFuel, wrapX, judgeLanding, terrainHeightAt, padOf, SCALE, FEET,
 } from './physics.js';
-import { LEVELS } from './levels.js';
+import { levelFor, landingScore, START_SHIPS } from './levels.js';
 
-// Stand: Schritt 3 des Plans in SPEC.md. Gelände mit Plattform, Landung und Absturz.
-// Noch ohne Level-Wechsel, Fähren und Wertung: Nach Landung oder Absturz beginnt der Flug neu.
+// Stand: Schritt 4 des Plans in SPEC.md. Fünf Level, drei Fähren und Wertung.
+// Noch ohne Startbildschirm, Pause, Ton und Bestenliste (Schritt 5).
 
 // --- Konstanten (logische Pixel) ---------------------------------------------
 const W = 240;
@@ -21,6 +21,8 @@ const FOOT_Y = FEET[0].y; // Abstand der Füße unter der Fährenmitte
 const canvas = document.getElementById('screen');
 const ctx = canvas.getContext('2d');
 const el = {
+  score: document.getElementById('score'),
+  level: document.getElementById('level'),
   fuel: document.getElementById('fuel'),
   physics: document.getElementById('physics'),
   overlay: document.getElementById('overlay'),
@@ -33,8 +35,12 @@ const input = createInput(canvas, W, {
 // --- Zustand -----------------------------------------------------------------
 // angle: 0 = Nase nach oben, positiv = im Uhrzeigersinn gedreht.
 const S = {
-  mode: 'fly', // fly | landed | crashed
-  level: LEVELS[0],
+  mode: 'fly', // fly | landed | crashed | gameover
+  n: 0, // fortlaufende Levelnummer ab 0
+  level: levelFor(0),
+  ships: START_SHIPS,
+  score: 0,
+  gained: 0, // Punkte der letzten Landung, für die Anzeige
   ship: { ...START },
   fuel: 0,
   thrusting: false,
@@ -51,6 +57,19 @@ if (new URLSearchParams(location.search).has('debug')) {
   };
 }
 
+function newGame() {
+  S.score = 0;
+  S.ships = START_SHIPS;
+  startLevel(0);
+}
+
+function startLevel(n) {
+  S.n = n;
+  S.level = levelFor(n);
+  startFlight();
+}
+
+// Beginnt den Flug im aktuellen Level neu, mit vollem Tank.
 function startFlight() {
   S.ship = { ...START };
   S.fuel = S.level.fuel;
@@ -74,6 +93,8 @@ function updateFlight(dt) {
 }
 
 function land() {
+  S.gained = landingScore(S.n, S.fuel, S.ship.vy);
+  S.score += S.gained;
   // Sauber auf die Plattform stellen.
   S.ship.y = H - padOf(S.level.terrain, S.level.pad).h - FOOT_Y;
   S.ship.angle = 0;
@@ -96,6 +117,7 @@ function crash() {
     });
   }
   S.thrusting = false;
+  S.ships -= 1;
   S.timer = 2;
   setMode('crashed');
 }
@@ -116,15 +138,31 @@ function updateDebris(dt) {
 }
 
 function update(dt) {
+  const action = input.takeAction();
+
   switch (S.mode) {
     case 'fly':
       updateFlight(dt);
       break;
     case 'landed':
+      S.timer -= dt;
+      if (S.timer <= 0) startLevel(S.n + 1);
+      break;
     case 'crashed':
       updateDebris(dt);
       S.timer -= dt;
-      if (S.timer <= 0) startFlight();
+      if (S.timer > 0) break;
+      if (S.ships > 0) {
+        startFlight(); // dasselbe Level noch einmal
+      } else {
+        S.timer = 0.8; // kurze Sperre, damit ein Tastendruck aus dem Flug nicht sofort neu startet
+        setMode('gameover');
+      }
+      break;
+    case 'gameover':
+      updateDebris(dt);
+      S.timer -= dt;
+      if (action && S.timer <= 0) newGame();
       break;
   }
 }
@@ -135,12 +173,22 @@ function setMode(mode) {
 }
 
 // --- Darstellung -------------------------------------------------------------
+const pad = (n, len) => String(n).padStart(len, '0');
+
 function renderOverlay() {
   const o = el.overlay;
   o.className = 'hint';
-  if (S.mode === 'landed') o.innerHTML = '<h2>Gelandet!</h2>';
-  else if (S.mode === 'crashed') o.innerHTML = '<h2>Absturz</h2>';
-  else o.innerHTML = '';
+  if (S.mode === 'landed') {
+    o.innerHTML = `<h2>Gelandet!</h2><p>+${S.gained} Punkte</p>`;
+  } else if (S.mode === 'crashed') {
+    o.innerHTML = '<h2>Absturz</h2>';
+  } else if (S.mode === 'gameover') {
+    o.className = 'dim';
+    o.innerHTML = `<h2>Spiel vorbei</h2><p>Punkte ${pad(S.score, 6)}</p>
+      <p class="blink">Leertaste oder Tippen</p>`;
+  } else {
+    o.innerHTML = '';
+  }
 }
 
 // Höhe der Füße über dem Boden direkt unter der Fähre, in px.
@@ -150,6 +198,8 @@ function altitude() {
 }
 
 function renderHud() {
+  el.score.textContent = `Punkte ${pad(S.score, 6)} ${'▲'.repeat(Math.max(0, S.ships))}`;
+  el.level.textContent = `${S.n + 1} ${S.level.name}`;
   el.fuel.textContent = `Tank ${Math.ceil(S.fuel)}`;
   const m = (px) => (px / SCALE).toFixed(1);
   el.physics.textContent = `h ${Math.round(altitude() / SCALE)} vx ${m(S.ship.vx)} vy ${m(S.ship.vy)}`;
@@ -250,7 +300,7 @@ function render() {
     ctx.fillRect(Math.round(d.x), Math.round(d.y) - 1, 2, 2);
   }
 
-  if (S.mode !== 'crashed') {
+  if (S.mode === 'fly' || S.mode === 'landed') {
     if (S.ship.y < HUD_H + 8) {
       drawAltitudeMarker();
     } else {
@@ -265,5 +315,5 @@ function render() {
 }
 
 // --- Start -------------------------------------------------------------------
-startFlight();
+newGame();
 createLoop({ update, render }).start();
