@@ -13,7 +13,7 @@ geprüfte Schritte. Die Konventionen dafür stehen in [CLAUDE.md](CLAUDE.md).
 | Spiel | Prinzip | Physik | Stand |
 |---|---|---|---|
 | [Gitterbrecher](games/breakout/) | Bausteine mit Schläger und Teilchen zerlegen | Elastische Stöße, Impulsübertrag vom Schläger, Trümmer unter Schwerkraft | spielbar |
-| Sinkflug | Sanft landen mit begrenztem Treibstoff (Lunar-Lander-Prinzip) | Schwerkraft echter Himmelskörper, Schub, Luftwiderstand | geplant, [Spezifikation](games/lander/SPEC.md) |
+| [Sinkflug](games/lander/) | Sanft landen mit begrenztem Treibstoff (Lunar-Lander-Prinzip) | Schwerkraft echter Himmelskörper, Schub, Luftwiderstand | spielbar |
 | Trümmerfeld | Brocken ausweichen und zerschießen (Asteroids-Prinzip) | Trägheit, Rückstoß, Impulserhaltung beim Teilen | geplant, [Spezifikation](games/asteroids/SPEC.md) |
 | [Impulsduell](games/pong/) | Duell gegen den Computer (Pong-Prinzip) | Reflexion, Impulsübertrag, Gegner mit Reaktionszeit | spielbar |
 | Kettenreaktion | Wachsen, ohne sich zu beißen (Snake-Prinzip) | Bonus zerfällt mit Halbwertszeit | geplant, [Spezifikation](games/snake/SPEC.md) |
