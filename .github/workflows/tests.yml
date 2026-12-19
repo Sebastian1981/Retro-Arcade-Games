@@ -1,0 +1,21 @@
+# Führt die Tests der Rechenlogik aus: bei jedem Pull-Request und bei jedem Push auf main.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # Der eingebaute Testläufer findet alle Dateien *.test.js im Repo.
+      - run: node --test
