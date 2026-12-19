@@ -37,7 +37,7 @@ Die Tasten stehen auf dem Startbildschirm des jeweiligen Spiels.
 
     index.html          Startseite mit der Spieleliste
     games/<spiel>/      ein Ordner pro Spiel, mit eigener SPEC.md
-    shared/             geteilte Bausteine: Spielschleife, Eingabe, Ton, Bestenliste
+    shared/             geteilte Bausteine: Spielschleife, Eingabe, Ton, Bestenliste, Farben, Layout
     CLAUDE.md           Konventionen und Projektplan
 
 ## Lokal starten

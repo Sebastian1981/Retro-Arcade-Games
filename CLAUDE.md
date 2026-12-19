@@ -10,9 +10,10 @@ Später Portfolio-Baustein auf der persönlichen Webseite. Eigener Flavor: Physi
 
 ## Struktur
 - `index.html` – Startseite mit der Spieleliste.
-- `games/<spiel>/` – ein Ordner pro Spiel: `index.html`, `style.css`, `main.js`, `levels.js`, `SPEC.md`.
+- `games/<spiel>/` – ein Ordner pro Spiel: `index.html`, `main.js`, `levels.js`, `SPEC.md`.
 - `shared/` – geteilte Bausteine ohne Spielbezug: `loop.js` (Spielschleife), `input.js` (Eingabe),
-  `audio.js` (Ton), `highscores.js` (Bestenliste). Spiele importieren sie über `../../shared/`.
+  `audio.js` (Ton), `highscores.js` (Bestenliste), `palette.js` (Farben), `arcade.css` (Layout von
+  Spielfeld, HUD, Overlay und Leiste). Spiele binden sie über `../../shared/` ein.
   Ein Baustein kommt erst hierher, wenn ein zweites Spiel ihn braucht.
 
 ## Konventionen
@@ -21,7 +22,7 @@ Später Portfolio-Baustein auf der persönlichen Webseite. Eigener Flavor: Physi
   -levels nein.
 - Feste logische Auflösung pro Spiel (Canvas), per CSS auf den Bildschirm skaliert, `image-rendering: pixelated`.
   Text (HUD, Menüs) ist HTML über dem Canvas, damit er scharf bleibt.
-- Farben nur aus der 16-Farben-Palette (`PAL` in `main.js`).
+- Farben nur aus der 16-Farben-Palette (`PAL` in `shared/palette.js`).
 - Physik mit festem Zeitschritt (120 Hz), Rendern per `requestAnimationFrame`.
 - Jedes Spiel von Anfang an mit Tastatur **und** Touch; Spielfeld passt sich an Desktop und Handy an.
 - Jedes Spiel hat mehrere Levels: Layouts als Daten (`levels.js`) oder steigende Parameter.
@@ -32,14 +33,14 @@ Später Portfolio-Baustein auf der persönlichen Webseite. Eigener Flavor: Physi
 | Nr. | Spiel | Ordner | Stand |
 |---|---|---|---|
 | 1 | Gitterbrecher (Breakout-Prinzip) | `games/breakout` | veröffentlicht, auch auf dem Handy getestet; Levels 3–5 noch ungetestet |
-| 2 | Impulsduell (Pong-Prinzip) | `games/pong` | `SPEC.md` freigegeben; Schritt 1 von 7 (Module nach `shared/`) erledigt |
+| 2 | Impulsduell (Pong-Prinzip) | `games/pong` | `SPEC.md` freigegeben; Schritte 1–2 von 7 erledigt (Gerüst mit eigenem Schläger), noch nicht auf der Startseite verlinkt |
 | 3–5 | Vorschlag: Lunar Lander, Asteroids, Snake | – | Auswahl und Reihenfolge noch nicht endgültig |
 
 Veröffentlicht unter https://sebastian1981.github.io/Retro-Arcade-Games/ (GitHub Pages, Branch `main`, Ordner `/`).
 
 Nächste Schritte:
 1. Impulsduell nach dem Plan in `games/pong/SPEC.md` bauen, ein Pull-Request pro Schritt.
-2. Nächster Schritt dort: Schritt 2 (Gerüst mit Spielfeld und eigenem Schläger).
+2. Nächster Schritt dort: Schritt 3 (Physik mit Tests, dazu der GitHub-Actions-Workflow).
 
 Diese Tabelle und die Spieleliste in `README.md` und `index.html` bei jedem neuen Spiel
 oder Standwechsel im selben Commit aktualisieren.
