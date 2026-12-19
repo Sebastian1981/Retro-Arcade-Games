@@ -14,7 +14,8 @@ Später Portfolio-Baustein auf der persönlichen Webseite. Eigener Flavor: Physi
 - `shared/` – geteilte Bausteine ohne Spielbezug: `loop.js` (Spielschleife), `input.js` (Eingabe),
   `audio.js` (Ton), `highscores.js` (Bestenliste), `palette.js` (Farben), `arcade.css` (Layout von
   Spielfeld, HUD, Overlay, Leiste und Knopfleiste). Gehaltene Knöpfe: `input.held(name)` gilt für Tasten
-  (`bindings`) und für eingeblendete Knöpfe (`data-hold="name"` im HTML, `class="has-pad"` am `body`). Spiele binden sie über `../../shared/` ein.
+  (`bindings`) und für eingeblendete Knöpfe (`data-hold="name"` im HTML, `class="has-pad"` am `body`).
+  Einzelne Tastendrücke in ihrer Reihenfolge liefert `input.takePresses()`, Wischgesten `input.takeSwipe()`. Spiele binden sie über `../../shared/` ein.
   Ein Baustein kommt erst hierher, wenn ein zweites Spiel ihn braucht.
 
 ## Konventionen
