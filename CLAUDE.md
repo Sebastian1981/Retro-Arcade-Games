@@ -108,6 +108,9 @@ Vor jedem Commit an Rechenlogik lokal ausführen.
 Jedes Spiel ab Impulsduell legt mit `?debug` in der Adresse seinen Zustand unter `window.__state` ab
 (z. B. `games/pong/index.html?debug`). Browsertests lesen und setzen darüber gezielt Werte, etwa um
 eine gewonnene Runde zu prüfen, ohne sie spielen zu müssen. Ohne `?debug` ist nichts global sichtbar.
+Ab Sinkflug gibt es dazu `window.__step(n)`: Es spult n Physikschritte (je 1/120 s) sofort vor.
+Browsertests nutzen das statt Wartezeiten, weil eine Vorschau im Hintergrund gedrosselt läuft und
+Zeitmessungen dann nicht stimmen.
 
 ## Lokal starten
 ES-Module laufen nicht über `file://`, deshalb ein statischer Server:
