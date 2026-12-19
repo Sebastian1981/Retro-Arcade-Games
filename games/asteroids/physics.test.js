@@ -1,7 +1,10 @@
 // Tests für physics.js. Ausführen im Projektordner mit: node --test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { heading, wrap, wrapInto, stepShip, TURN_RATE, THRUST, MAX_SPEED } from './physics.js';
+import {
+  heading, wrap, wrapInto, stepShip, canFire, fireShot, stepShots,
+  TURN_RATE, THRUST, MAX_SPEED, SHOT_SPEED, RECOIL, MAX_SHOTS, SHOT_LIFE, NOSE,
+} from './physics.js';
 
 const near = (actual, expected, eps = 1e-9) =>
   assert.ok(Math.abs(actual - expected) < eps, `${actual} sollte ${expected} sein`);
@@ -69,4 +72,52 @@ test('stepShip: Gegenschub bremst bis zum Stillstand', () => {
 test('stepShip: die Geschwindigkeit übersteigt MAX_SPEED nicht', () => {
   const s = fly(ship(), 10, { thrusting: true });
   near(Math.hypot(s.vx, s.vy), MAX_SPEED, 1e-6);
+});
+
+// --- Schüsse -----------------------------------------------------------------
+
+test('fireShot: ruhendes Schiff schießt mit SHOT_SPEED in Blickrichtung, ab der Nase', () => {
+  const { shot } = fireShot(ship({ angle: Math.PI / 2 }));
+  near(shot.vx, SHOT_SPEED);
+  near(shot.vy, 0);
+  near(shot.x, 120 + NOSE);
+  near(shot.y, 170);
+  near(shot.life, SHOT_LIFE);
+});
+
+test('fireShot: der Schuss erbt die Geschwindigkeit des Schiffs', () => {
+  const { shot } = fireShot(ship({ vx: 30, vy: 50, angle: 0 }));
+  near(shot.vx, 30);
+  near(shot.vy, 50 - SHOT_SPEED);
+});
+
+test('fireShot: Rückstoß von RECOIL entgegen der Schussrichtung', () => {
+  const up = fireShot(ship()).ship;
+  near(up.vx, 0);
+  near(up.vy, RECOIL); // Schuss nach oben, Stoß nach unten
+  const right = fireShot(ship({ vx: 10, angle: Math.PI / 2 })).ship;
+  near(right.vx, 10 - RECOIL);
+});
+
+test('fireShot: vier Schüsse in Folge summieren den Rückstoß', () => {
+  let s = ship();
+  for (let i = 0; i < 4; i++) s = fireShot(s).ship;
+  near(s.vy, 4 * RECOIL);
+});
+
+test('canFire: höchstens MAX_SHOTS gleichzeitig und nur nach Ablauf der Wartezeit', () => {
+  const shots = (n) => Array.from({ length: n }, () => ({}));
+  assert.equal(canFire(shots(0), 0), true);
+  assert.equal(canFire(shots(MAX_SHOTS - 1), 0), true);
+  assert.equal(canFire(shots(MAX_SHOTS), 0), false);
+  assert.equal(canFire(shots(0), 0.1), false);
+});
+
+test('stepShots: Schüsse fliegen geradeaus und verschwinden nach SHOT_LIFE', () => {
+  let shots = [fireShot(ship()).shot];
+  for (let i = 0; i < 60; i++) shots = stepShots(shots, DT);
+  assert.equal(shots.length, 1);
+  near(shots[0].y, 170 - NOSE - SHOT_SPEED * 0.5, 1e-6);
+  for (let i = 0; i < Math.round(SHOT_LIFE / DT); i++) shots = stepShots(shots, DT);
+  assert.equal(shots.length, 0);
 });

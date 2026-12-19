@@ -1,10 +1,12 @@
 import { createLoop } from '../../shared/loop.js';
 import { createInput } from '../../shared/input.js';
 import { PAL } from '../../shared/palette.js';
-import { stepShip, wrapInto } from './physics.js';
+import {
+  stepShip, wrapInto, canFire, fireShot, stepShots, FIRE_INTERVAL,
+} from './physics.js';
 
-// Stand: Schritt 1 des Plans in SPEC.md. Das Schiff dreht, gibt Schub, fliegt träge
-// weiter und läuft an allen Rändern um. Noch keine Schüsse und keine Brocken.
+// Stand: Schritt 2 des Plans in SPEC.md. Das Schiff dreht, gibt Schub, fliegt träge
+// weiter, läuft an allen Rändern um und schießt mit Rückstoß. Noch keine Brocken.
 
 // --- Konstanten (logische Pixel) ---------------------------------------------
 const W = 240;
@@ -29,11 +31,22 @@ const input = createInput(canvas, W, {
 const S = {
   ship: { x: W / 2, y: (HUD_H + H) / 2, vx: 0, vy: 0, angle: 0 },
   thrusting: false,
+  shots: [],
+  cooldown: 0, // Zeit bis zum nächsten Schuss
 };
 
 function update(dt) {
   S.thrusting = input.held('thrust');
   S.ship = wrapInto(stepShip(S.ship, { turn: input.axis(), thrusting: S.thrusting, dt }), FIELD);
+
+  S.cooldown -= dt;
+  if (input.held('fire') && canFire(S.shots, S.cooldown)) {
+    const fired = fireShot(S.ship);
+    S.ship = fired.ship; // mit Rückstoß
+    S.shots.push(fired.shot);
+    S.cooldown = FIRE_INTERVAL;
+  }
+  S.shots = stepShots(S.shots, dt).map((shot) => wrapInto(shot, FIELD));
 }
 
 // Zum Testen im Browser: ?debug legt den Zustand unter window.__state ab,
@@ -92,11 +105,13 @@ function render() {
   ctx.beginPath();
   ctx.rect(FIELD.x0, FIELD.y0, FIELD.x1 - FIELD.x0, FIELD.y1 - FIELD.y0);
   ctx.clip();
+  ctx.fillStyle = PAL.white;
+  for (const shot of S.shots) ctx.fillRect(Math.round(shot.x) - 1, Math.round(shot.y) - 1, 2, 2);
   drawWrapped(S.ship, SHIP_RADIUS + 6, drawShip);
   ctx.restore();
 }
 
 // --- Start -------------------------------------------------------------------
 overlay.className = 'hint';
-overlay.innerHTML = '<p>Trümmerfeld: Schiff</p><p>← → drehen, ↑ Schub</p>';
+overlay.innerHTML = '<p>Trümmerfeld: Schiff</p><p>← → drehen, ↑ Schub, Leertaste Feuer</p>';
 createLoop({ update, render }).start();
