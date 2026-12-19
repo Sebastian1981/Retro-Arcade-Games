@@ -1,6 +1,6 @@
 # Trümmerfeld (Asteroids-Prinzip)
 
-**Status: umgesetzt, spielbar auf `develop`.** Abnahme und Feinschliff durch den Entwickler stehen aus (Issue #28). Diese Spezifikation ist der Vertrag
+**Status: umgesetzt und veröffentlicht.** Vom Entwickler gespielt und abgenommen am 19.12.2026 (Issue #28), ohne Änderungswünsche. Diese Spezifikation ist der Vertrag
 (siehe „Arbeitsweise ab Spiel 3“ in `CLAUDE.md`).
 
 Ein Schiff treibt schwerelos durch ein Feld aus Gesteinsbrocken und zerschießt sie. Jeder Treffer

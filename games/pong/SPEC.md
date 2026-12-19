@@ -1,6 +1,6 @@
 # Impulsduell (Pong-Prinzip)
 
-**Status: umgesetzt, spielbar auf `develop`.** Freigegeben am 19.12.2026. Abnahme und Feinschliff durch den Entwickler stehen aus (Issue #13).
+**Status: umgesetzt und veröffentlicht.** Freigegeben am 19.12.2026. Vom Entwickler gespielt und abgenommen am 19.12.2026 (Issue #13), ohne Änderungswünsche.
 
 Ein Duell gegen den Computer: Zwei Schläger spielen sich ein Teilchen zu. Wer es am Gegner
 vorbeibringt, bekommt den Punkt. Der Ordnername `pong` bezeichnet das Genre, Name und Grafik sind eigene.
