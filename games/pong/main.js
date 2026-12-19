@@ -1,11 +1,13 @@
 import { createLoop } from '../../shared/loop.js';
 import { createInput } from '../../shared/input.js';
 import { PAL } from '../../shared/palette.js';
-import { normalize, paddleBounce, reflectWalls } from './physics.js';
+import {
+  normalize, paddleBounce, reflectWalls, recordSample, delayedValue, opponentStep,
+} from './physics.js';
 
-// Stand: Schritt 3 des Plans in SPEC.md. Das Teilchen fliegt und prallt an den
-// Seitenwänden und am eigenen Schläger ab. Noch kein Gegnerverhalten, keine Punkte:
-// Vorläufig reflektiert auch der obere Rand, und nach einem Fehler gibt es einen neuen Aufschlag.
+// Stand: Schritt 4 des Plans in SPEC.md. Beide Schläger spielen, der Gegner folgt
+// dem Teilchen mit Reaktionszeit. Noch keine Punkte: Geht das Teilchen an einem
+// Schläger vorbei, gibt es vorläufig nur einen neuen Aufschlag.
 
 // --- Konstanten (logische Pixel) ---------------------------------------------
 const W = 240;
@@ -19,6 +21,9 @@ const PADDLE_SPEED = 230; // px/s mit Tasten
 const BALL = 4;
 const BASE_SPEED = 130; // px/s, wird in Schritt 5 durch die Level-Daten ersetzt
 const SERVE_DELAY = 1; // s Pause vor dem Aufschlag
+// Gegner, Werte von Level 1; werden in Schritt 5 durch die Level-Daten ersetzt.
+const OPPONENT_SPEED = 90; // px/s Höchsttempo
+const REACTION = 0.3; // s Reaktionszeit τ
 
 // --- DOM ---------------------------------------------------------------------
 const canvas = document.getElementById('screen');
@@ -34,6 +39,8 @@ const S = {
   opponent: centered(),
   ball: { x: 0, y: 0, vx: 0, vy: 0, speed: BASE_SPEED },
   serveTimer: 0,
+  time: 0, // Spielzeit in s, Zeitstempel für die Beobachtungen des Gegners
+  seen: [], // Verlauf dessen, was der Gegner beobachtet: { t, value: { x, approaching } }
 };
 
 // Legt das Teilchen in die Feldmitte. Es startet nach SERVE_DELAY in Richtung des Spielers.
@@ -43,6 +50,7 @@ function prepareServe() {
   S.ball.vx = 0;
   S.ball.vy = 0;
   S.serveTimer = SERVE_DELAY;
+  S.seen.length = 0; // neuer Ballwechsel: alte Beobachtungen gelten nicht mehr
 }
 
 function serve() {
@@ -83,36 +91,60 @@ function updateBall(dt) {
   ball.x = wall.x;
   ball.vx = wall.vx;
 
-  // Vorläufig bis zum Gegner in Schritt 4: der obere Rand reflektiert.
-  if (ball.y < HUD_H) {
-    ball.y = HUD_H;
-    ball.vy = Math.abs(ball.vy);
-  }
-
-  // Eigener Schläger: nur wenn das Teilchen von oben kommt und die Oberkante gerade erreicht hat.
-  const p = S.player;
+  // Schläger treffen nur, wenn das Teilchen auf sie zufliegt und ihre Vorderkante gerade erreicht hat.
+  const overlapsX = (paddle) => ball.x + BALL > paddle.x && ball.x < paddle.x + PADDLE_W;
   const bottom = ball.y + BALL;
-  if (ball.vy > 0 && bottom >= PLAYER_Y && bottom <= PLAYER_Y + PADDLE_H + 3
-      && ball.x + BALL > p.x && ball.x < p.x + PADDLE_W) {
+  if (ball.vy > 0 && bottom >= PLAYER_Y && bottom <= PLAYER_Y + PADDLE_H + 3 && overlapsX(S.player)) {
     ball.y = PLAYER_Y - BALL;
-    const v = paddleBounce({
-      ballCenterX: ball.x + BALL / 2,
-      paddleCenterX: p.x + PADDLE_W / 2,
-      paddleHalfWidth: PADDLE_W / 2,
-      paddleV: p.v,
-      speed: ball.speed,
-      direction: -1,
-    });
-    ball.vx = v.vx;
-    ball.vy = v.vy;
+    bounceOff(S.player, -1);
+  }
+  const opponentFront = OPPONENT_Y + PADDLE_H;
+  if (ball.vy < 0 && ball.y <= opponentFront && ball.y >= OPPONENT_Y - 3 && overlapsX(S.opponent)) {
+    ball.y = opponentFront;
+    bounceOff(S.opponent, 1);
   }
 
-  // Am Schläger vorbei: vorläufig einfach neuer Aufschlag.
-  if (ball.y > H) prepareServe();
+  // An einem Schläger vorbei: vorläufig einfach neuer Aufschlag.
+  if (ball.y > H || ball.y + BALL < HUD_H) prepareServe();
+}
+
+// direction: -1 = danach nach oben (eigener Schläger), +1 = nach unten (Gegner).
+function bounceOff(paddle, direction) {
+  const ball = S.ball;
+  const v = paddleBounce({
+    ballCenterX: ball.x + BALL / 2,
+    paddleCenterX: paddle.x + PADDLE_W / 2,
+    paddleHalfWidth: PADDLE_W / 2,
+    paddleV: paddle.v,
+    speed: ball.speed,
+    direction,
+  });
+  ball.vx = v.vx;
+  ball.vy = v.vy;
+}
+
+// Der Gegner beobachtet in jedem Schritt, wo das Teilchen ist und ob es auf ihn zufliegt.
+// Er handelt aber nach dem Stand von vor REACTION Sekunden: Fliegt es (nach diesem alten
+// Stand) auf ihn zu, fährt er zur alten Position, sonst zurück zur Mitte.
+function updateOpponent(dt) {
+  const o = S.opponent;
+  const ball = S.ball;
+  if (S.serveTimer <= 0) {
+    recordSample(S.seen, S.time, { x: ball.x + BALL / 2, approaching: ball.vy < 0 }, REACTION);
+  }
+  const seen = delayedValue(S.seen, S.time, REACTION);
+  const targetCenter = seen && seen.approaching ? seen.x : W / 2;
+  const before = o.x;
+  o.x = opponentStep({
+    x: o.x, targetX: targetCenter - PADDLE_W / 2, maxSpeed: OPPONENT_SPEED, dt, min: 0, max: W - PADDLE_W,
+  });
+  o.v = o.v * 0.85 + ((o.x - before) / dt) * 0.15;
 }
 
 function update(dt) {
+  S.time += dt;
   updatePlayer(dt);
+  updateOpponent(dt);
   updateBall(dt);
 }
 
@@ -147,6 +179,6 @@ function render() {
 
 // --- Start -------------------------------------------------------------------
 overlay.className = 'hint';
-overlay.innerHTML = '<p>Impulsduell: Physik</p><p>← → oder ziehen</p>';
+overlay.innerHTML = '<p>Impulsduell: Gegner</p><p>← → oder ziehen</p>';
 prepareServe();
 createLoop({ update, render }).start();

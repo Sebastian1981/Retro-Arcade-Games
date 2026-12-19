@@ -33,14 +33,14 @@ Später Portfolio-Baustein auf der persönlichen Webseite. Eigener Flavor: Physi
 | Nr. | Spiel | Ordner | Stand |
 |---|---|---|---|
 | 1 | Gitterbrecher (Breakout-Prinzip) | `games/breakout` | veröffentlicht, auch auf dem Handy getestet; Levels 3–5 noch ungetestet |
-| 2 | Impulsduell (Pong-Prinzip) | `games/pong` | `SPEC.md` freigegeben; Schritte 1–3 von 7 erledigt (Teilchen fliegt, Physik mit Tests), noch nicht auf der Startseite verlinkt |
+| 2 | Impulsduell (Pong-Prinzip) | `games/pong` | `SPEC.md` freigegeben; Schritte 1–4 von 7 erledigt (beide Schläger spielen, Physik mit Tests), noch nicht auf der Startseite verlinkt |
 | 3–5 | Vorschlag: Lunar Lander, Asteroids, Snake | – | Auswahl und Reihenfolge noch nicht endgültig |
 
 Veröffentlicht unter https://sebastian1981.github.io/Retro-Arcade-Games/ (GitHub Pages, Branch `main`, Ordner `/`).
 
 Nächste Schritte:
 1. Impulsduell nach dem Plan in `games/pong/SPEC.md` bauen, ein Pull-Request pro Schritt.
-2. Nächster Schritt dort: Schritt 4 (Gegner mit Reaktionszeit, mit Tests).
+2. Nächster Schritt dort: Schritt 5 (Punkte, Aufschlag, Runden, Levels aus `levels.js`).
 
 Diese Tabelle und die Spieleliste in `README.md` und `index.html` bei jedem neuen Spiel
 oder Standwechsel im selben Commit aktualisieren.
