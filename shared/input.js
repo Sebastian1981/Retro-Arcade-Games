@@ -1,4 +1,4 @@
-// Eingabe für Tastatur, Maus und Touch. Ohne Spielbezug, Kandidat für shared/.
+// Eingabe für Tastatur, Maus und Touch. Geteilt von allen Spielen, ohne Spielbezug.
 // Liefert eine horizontale Achse (Tasten), eine absolute Zeigerposition (Maus),
 // eine relative Ziehbewegung (Touch) und einmalige Aktionen (Start, Pause, Ton).
 export function createInput(canvas, logicalWidth) {

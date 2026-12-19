@@ -1,4 +1,4 @@
-// Lokale Bestenliste in localStorage. Ohne Spielbezug, Kandidat für shared/.
+// Lokale Bestenliste in localStorage. Geteilt von allen Spielen, ohne Spielbezug.
 // Hinweis: lokal gespeicherte Werte sind vom Besucher fälschbar.
 export function createHighscores(key, max = 5) {
   function load() {

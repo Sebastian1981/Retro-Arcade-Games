@@ -1,4 +1,4 @@
-// Spielschleife mit festem Physikschritt. Ohne Spielbezug, Kandidat für shared/.
+// Spielschleife mit festem Physikschritt. Geteilt von allen Spielen, ohne Spielbezug.
 export function createLoop({ update, render, step = 1 / 120 }) {
   let last = 0;
   let acc = 0;

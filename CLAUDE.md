@@ -11,9 +11,9 @@ Später Portfolio-Baustein auf der persönlichen Webseite. Eigener Flavor: Physi
 ## Struktur
 - `index.html` – Startseite mit der Spieleliste.
 - `games/<spiel>/` – ein Ordner pro Spiel: `index.html`, `style.css`, `main.js`, `levels.js`, `SPEC.md`.
-- `shared/` – geteilte Bausteine (Spielschleife, Eingabe, Ton, Highscores). Entsteht erst, wenn das
-  zweite Spiel sie braucht; bis dahin liegen `loop.js`, `input.js`, `audio.js`, `highscores.js` im Ordner
-  von Breakout und sind schon ohne Spielbezug geschrieben.
+- `shared/` – geteilte Bausteine ohne Spielbezug: `loop.js` (Spielschleife), `input.js` (Eingabe),
+  `audio.js` (Ton), `highscores.js` (Bestenliste). Spiele importieren sie über `../../shared/`.
+  Ein Baustein kommt erst hierher, wenn ein zweites Spiel ihn braucht.
 
 ## Konventionen
 - Sprache: Texte im Spiel, Doku und Commit-Nachrichten auf Deutsch; Bezeichner im Code auf Englisch.
@@ -31,13 +31,15 @@ Später Portfolio-Baustein auf der persönlichen Webseite. Eigener Flavor: Physi
 ## Projektplan
 | Nr. | Spiel | Ordner | Stand |
 |---|---|---|---|
-| 1 | Gitterbrecher (Breakout-Prinzip) | `games/breakout` | spielbar; Touch auf echtem Handy und Levels 3–5 noch ungetestet |
-| 2–5 | Vorschlag: Lunar Lander, Asteroids, Pong, Snake | – | Auswahl und Reihenfolge noch nicht endgültig |
+| 1 | Gitterbrecher (Breakout-Prinzip) | `games/breakout` | veröffentlicht, auch auf dem Handy getestet; Levels 3–5 noch ungetestet |
+| 2 | Impulsduell (Pong-Prinzip) | `games/pong` | `SPEC.md` freigegeben; Schritt 1 von 7 (Module nach `shared/`) erledigt |
+| 3–5 | Vorschlag: Lunar Lander, Asteroids, Snake | – | Auswahl und Reihenfolge noch nicht endgültig |
+
+Veröffentlicht unter https://sebastian1981.github.io/Retro-Arcade-Games/ (GitHub Pages, Branch `main`, Ordner `/`).
 
 Nächste Schritte:
-1. Gitterbrecher über GitHub Pages veröffentlichen, auf dem Handy testen.
-2. Zweites Spiel festlegen und nach der Arbeitsweise unten bauen.
-3. Dabei `loop.js`, `input.js`, `audio.js`, `highscores.js` nach `shared/` verschieben.
+1. Impulsduell nach dem Plan in `games/pong/SPEC.md` bauen, ein Pull-Request pro Schritt.
+2. Nächster Schritt dort: Schritt 2 (Gerüst mit Spielfeld und eigenem Schläger).
 
 Diese Tabelle und die Spieleliste in `README.md` und `index.html` bei jedem neuen Spiel
 oder Standwechsel im selben Commit aktualisieren.
@@ -53,8 +55,8 @@ erklären können. Gitterbrecher entstand noch in einem Zug; ab dem zweiten Spie
 3. Nach jedem Schritt im Browser testen (Desktop- und Handy-Viewport), dann anhalten, damit der
    Entwickler den Diff lesen und selbst testen kann.
 4. Reine Rechenlogik (Physik, Kollision) bekommt kleine Tests, die ohne Build-Schritt laufen.
-5. Commits auf einem Branch; `main` ist der veröffentlichte Stand (GitHub Pages). Mergen und
-   Pushen nur nach ausdrücklicher Freigabe.
+5. Ein Branch und ein Pull-Request pro Schritt; `main` ist der veröffentlichte Stand (GitHub Pages).
+   Branch pushen und PR öffnen ist in Ordnung, gemergt wird nur nach ausdrücklicher Freigabe.
 
 ## Lokal starten
 ES-Module laufen nicht über `file://`, deshalb ein statischer Server:
