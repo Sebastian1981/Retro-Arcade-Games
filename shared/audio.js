@@ -1,4 +1,4 @@
-// Synthetisierte Töne über Web Audio. Ohne Spielbezug, Kandidat für shared/.
+// Synthetisierte Töne über Web Audio. Geteilt von allen Spielen, ohne Spielbezug.
 const MUTE_KEY = 'rag.muted';
 
 export function createAudio() {

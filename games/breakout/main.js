@@ -1,8 +1,8 @@
 import { LEVELS } from './levels.js';
-import { createLoop } from './loop.js';
-import { createInput } from './input.js';
-import { createAudio } from './audio.js';
-import { createHighscores } from './highscores.js';
+import { createLoop } from '../../shared/loop.js';
+import { createInput } from '../../shared/input.js';
+import { createAudio } from '../../shared/audio.js';
+import { createHighscores } from '../../shared/highscores.js';
 
 // --- Konstanten (logische Pixel) ---------------------------------------------
 const W = 240;

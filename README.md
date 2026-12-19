@@ -15,7 +15,7 @@ geprüfte Schritte. Die Konventionen dafür stehen in [CLAUDE.md](CLAUDE.md).
 | [Gitterbrecher](games/breakout/) | Bausteine mit Schläger und Teilchen zerlegen | Elastische Stöße, Impulsübertrag vom Schläger, Trümmer unter Schwerkraft | spielbar |
 | Lunar Lander (Arbeitstitel) | Sanft landen mit begrenztem Treibstoff | Gravitation, Schub | geplant |
 | Asteroids (Arbeitstitel) | Im Weltraum ausweichen und schießen | Trägheit, Schub, Bildschirmumlauf | geplant |
-| Pong (Arbeitstitel) | Duell gegen den Computer | Reflexion, verzögert folgender Gegner | geplant |
+| Impulsduell | Duell gegen den Computer (Pong-Prinzip) | Reflexion, Impulsübertrag, Gegner mit Reaktionszeit | in Arbeit, [Spezifikation](games/pong/SPEC.md) |
 | Snake (Arbeitstitel) | Wachsen, ohne sich zu beißen | – | geplant |
 
 Die Auswahl der Spiele 2 bis 5 ist ein Vorschlag und noch nicht endgültig.
@@ -37,6 +37,7 @@ Die Tasten stehen auf dem Startbildschirm des jeweiligen Spiels.
 
     index.html          Startseite mit der Spieleliste
     games/<spiel>/      ein Ordner pro Spiel, mit eigener SPEC.md
+    shared/             geteilte Bausteine: Spielschleife, Eingabe, Ton, Bestenliste
     CLAUDE.md           Konventionen und Projektplan
 
 ## Lokal starten
