@@ -66,6 +66,7 @@ body {
 
 #hud .right { text-align: right; }
 #physics { color: var(--accent); }
+#hud .ok { color: #9ae29b; } /* Wert innerhalb einer Grenze, z. B. Landegeschwindigkeit */
 
 #overlay {
   position: absolute;

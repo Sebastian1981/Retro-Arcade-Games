@@ -1,13 +1,12 @@
 import { createLoop } from '../../shared/loop.js';
 import { createInput } from '../../shared/input.js';
+import { createAudio } from '../../shared/audio.js';
+import { createHighscores } from '../../shared/highscores.js';
 import { PAL } from '../../shared/palette.js';
 import {
-  stepShip, burnFuel, wrapX, judgeLanding, terrainHeightAt, padOf, SCALE, FEET,
+  stepShip, burnFuel, wrapX, judgeLanding, terrainHeightAt, padOf, SCALE, FEET, LIMITS,
 } from './physics.js';
 import { levelFor, landingScore, START_SHIPS } from './levels.js';
-
-// Stand: Schritt 4 des Plans in SPEC.md. Fünf Level, drei Fähren und Wertung.
-// Noch ohne Startbildschirm, Pause, Ton und Bestenliste (Schritt 5).
 
 // --- Konstanten (logische Pixel) ---------------------------------------------
 const W = 240;
@@ -26,16 +25,20 @@ const el = {
   fuel: document.getElementById('fuel'),
   physics: document.getElementById('physics'),
   overlay: document.getElementById('overlay'),
+  pause: document.getElementById('btn-pause'),
+  mute: document.getElementById('btn-mute'),
 };
 
 const input = createInput(canvas, W, {
   bindings: { thrust: ['ArrowUp', 'KeyW', 'Space'] },
 });
+const audio = createAudio();
+const scores = createHighscores('rag.lander.scores');
 
 // --- Zustand -----------------------------------------------------------------
 // angle: 0 = Nase nach oben, positiv = im Uhrzeigersinn gedreht.
 const S = {
-  mode: 'fly', // fly | landed | crashed | gameover
+  mode: 'title', // title | fly | paused | landed | crashed | gameover
   n: 0, // fortlaufende Levelnummer ab 0
   level: levelFor(0),
   ships: START_SHIPS,
@@ -46,6 +49,8 @@ const S = {
   thrusting: false,
   debris: [],
   timer: 0,
+  hum: 0, // Zeit bis zum nächsten Ton des Triebwerks
+  rank: 0, // Platz in der Bestenliste nach Spielende, 0 = nicht dabei
 };
 // Zum Testen im Browser: mit ?debug in der Adresse ist der Zustand unter window.__state lesbar,
 // und window.__step(n) spult n Physikschritte vor, unabhängig von der Bildrate.
@@ -58,6 +63,7 @@ if (new URLSearchParams(location.search).has('debug')) {
 }
 
 function newGame() {
+  S.rank = 0;
   S.score = 0;
   S.ships = START_SHIPS;
   startLevel(0);
@@ -87,6 +93,13 @@ function updateFlight(dt) {
   S.ship = stepShip(S.ship, { thrusting: S.thrusting, gravity: g * SCALE, drag, wind, dt });
   S.ship.x = wrapX(S.ship.x, W);
 
+  // Triebwerk: solange Schub anliegt, alle 70 ms ein kurzer tiefer Ton.
+  S.hum -= dt;
+  if (S.thrusting && S.hum <= 0) {
+    audio.beep(60 + Math.random() * 25, 0.09, { type: 'sawtooth', volume: 0.05 });
+    S.hum = 0.07;
+  }
+
   const verdict = judgeLanding(S.ship, terrain, pad, W, H);
   if (verdict === 'landed') land();
   else if (verdict === 'crashed') crash();
@@ -95,6 +108,7 @@ function updateFlight(dt) {
 function land() {
   S.gained = landingScore(S.n, S.fuel, S.ship.vy);
   S.score += S.gained;
+  [523, 659, 784, 1047].forEach((f, i) => audio.beep(f, 0.09, { delay: i * 0.09 }));
   // Sauber auf die Plattform stellen.
   S.ship.y = H - padOf(S.level.terrain, S.level.pad).h - FOOT_Y;
   S.ship.angle = 0;
@@ -117,6 +131,7 @@ function crash() {
     });
   }
   S.thrusting = false;
+  audio.beep(180, 0.5, { type: 'sawtooth', slide: -140, volume: 0.1 });
   S.ships -= 1;
   S.timer = 2;
   setMode('crashed');
@@ -138,11 +153,23 @@ function updateDebris(dt) {
 }
 
 function update(dt) {
+  if (input.takeMute()) {
+    audio.toggle();
+    renderButtons();
+  }
   const action = input.takeAction();
+  const pause = input.takePause();
 
   switch (S.mode) {
+    case 'title':
+      if (action) newGame();
+      break;
     case 'fly':
       updateFlight(dt);
+      if (pause && S.mode === 'fly') setMode('paused');
+      break;
+    case 'paused':
+      if (pause) setMode('fly'); // nur P oder der Knopf: Die Leertaste ist hier Schub
       break;
     case 'landed':
       S.timer -= dt;
@@ -155,6 +182,7 @@ function update(dt) {
       if (S.ships > 0) {
         startFlight(); // dasselbe Level noch einmal
       } else {
+        S.rank = scores.add(S.score);
         S.timer = 0.8; // kurze Sperre, damit ein Tastendruck aus dem Flug nicht sofort neu startet
         setMode('gameover');
       }
@@ -170,21 +198,58 @@ function update(dt) {
 function setMode(mode) {
   S.mode = mode;
   renderOverlay();
+  renderButtons();
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && S.mode === 'fly') setMode('paused');
+});
+el.pause.addEventListener('click', () => { input.pressPause(); el.pause.blur(); });
+el.mute.addEventListener('click', () => { input.pressMute(); el.mute.blur(); });
 
 // --- Darstellung -------------------------------------------------------------
 const pad = (n, len) => String(n).padStart(len, '0');
 
+function scoreTable() {
+  const list = scores.load();
+  if (!list.length) return '';
+  const rows = list.map((v, i) => {
+    const mark = S.mode === 'gameover' && S.rank === i + 1 ? ' class="new"' : '';
+    return `<li${mark}>${i + 1}. ${pad(v, 6)}</li>`;
+  });
+  return `<p class="small">Bestenliste</p><ol>${rows.join('')}</ol>`;
+}
+
+function renderButtons() {
+  el.pause.textContent = S.mode === 'paused' ? 'Weiter' : 'Pause';
+  el.pause.disabled = !['fly', 'paused'].includes(S.mode);
+  el.mute.textContent = audio.muted ? 'Ton: aus' : 'Ton: an';
+}
+
 function renderOverlay() {
   const o = el.overlay;
   o.className = 'hint';
-  if (S.mode === 'landed') {
+  if (S.mode === 'title') {
+    o.className = 'dim';
+    o.innerHTML = `<h1>Sinkflug</h1>
+      <p>Setze die Fähre sanft auf die grüne Plattform.</p>
+      <p class="blink">Leertaste oder Tippen</p>
+      <p class="small">← → drehen &nbsp; ↑ oder Leertaste: Schub<br>
+      Landen: aufrecht, vx und vy grün<br>P: Pause &nbsp; M: Ton</p>
+      ${scoreTable()}`;
+  } else if (S.mode === 'paused') {
+    o.className = 'dim';
+    o.innerHTML = '<h2>Pause</h2><p class="blink">Weiter mit P</p>';
+  } else if (S.mode === 'landed') {
     o.innerHTML = `<h2>Gelandet!</h2><p>+${S.gained} Punkte</p>`;
   } else if (S.mode === 'crashed') {
     o.innerHTML = '<h2>Absturz</h2>';
   } else if (S.mode === 'gameover') {
     o.className = 'dim';
-    o.innerHTML = `<h2>Spiel vorbei</h2><p>Punkte ${pad(S.score, 6)}</p>
+    o.innerHTML = `<h2>Spiel vorbei</h2>
+      <p>Punkte ${pad(S.score, 6)}</p>
+      ${S.rank === 1 ? '<p class="new">Neuer Rekord!</p>' : ''}
+      ${scoreTable()}
       <p class="blink">Leertaste oder Tippen</p>`;
   } else {
     o.innerHTML = '';
@@ -197,12 +262,26 @@ function altitude() {
   return Math.max(0, ground - (S.ship.y + FOOT_Y));
 }
 
+// Schreibt nur ins DOM, wenn sich der Inhalt geändert hat.
+const hudCache = {};
+function setHud(node, key, html) {
+  if (hudCache[key] === html) return;
+  hudCache[key] = html;
+  node.innerHTML = html;
+}
+
+// Höhe und Geschwindigkeiten in Metern und m/s. vx und vy werden grün, sobald sie
+// innerhalb der Landegrenzen liegen.
 function renderHud() {
-  el.score.textContent = `Punkte ${pad(S.score, 6)} ${'▲'.repeat(Math.max(0, S.ships))}`;
-  el.level.textContent = `${S.n + 1} ${S.level.name}`;
-  el.fuel.textContent = `Tank ${Math.ceil(S.fuel)}`;
-  const m = (px) => (px / SCALE).toFixed(1);
-  el.physics.textContent = `h ${Math.round(altitude() / SCALE)} vx ${m(S.ship.vx)} vy ${m(S.ship.vy)}`;
+  const { name, g, wind } = S.level;
+  const m = (px) => (px / SCALE).toFixed(1).replace('.', ',');
+  const mark = (ok, text) => `<span class="${ok ? 'ok' : ''}">${text}</span>`;
+  setHud(el.score, 'score', `Punkte ${pad(S.score, 6)} ${'▲'.repeat(Math.max(0, S.ships))}`);
+  setHud(el.fuel, 'fuel', `Tank ${Math.ceil(S.fuel)}`);
+  setHud(el.level, 'level', `${S.n + 1} ${name} g ${String(g).replace('.', ',')}${wind ? ' Wind →' : ''}`);
+  setHud(el.physics, 'physics', `h ${Math.round(altitude() / SCALE)} `
+    + `${mark(Math.abs(S.ship.vx) <= LIMITS.side, `vx ${m(S.ship.vx)}`)} `
+    + `${mark(Math.abs(S.ship.vy) <= LIMITS.sink, `vy ${m(S.ship.vy)}`)}`);
 }
 
 function drawTerrain() {
@@ -300,7 +379,7 @@ function render() {
     ctx.fillRect(Math.round(d.x), Math.round(d.y) - 1, 2, 2);
   }
 
-  if (S.mode === 'fly' || S.mode === 'landed') {
+  if (S.mode === 'fly' || S.mode === 'landed' || S.mode === 'paused') {
     if (S.ship.y < HUD_H + 8) {
       drawAltitudeMarker();
     } else {
@@ -315,5 +394,5 @@ function render() {
 }
 
 // --- Start -------------------------------------------------------------------
-newGame();
+setMode('title');
 createLoop({ update, render }).start();
