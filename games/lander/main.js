@@ -1,28 +1,29 @@
 import { createLoop } from '../../shared/loop.js';
 import { createInput } from '../../shared/input.js';
 import { PAL } from '../../shared/palette.js';
-import { stepShip, burnFuel, wrapX, SCALE } from './physics.js';
+import {
+  stepShip, burnFuel, wrapX, judgeLanding, terrainHeightAt, padOf, SCALE, FEET,
+} from './physics.js';
+import { LEVELS } from './levels.js';
 
-// Stand: Schritt 2 des Plans in SPEC.md. Die Fähre fliegt unter Schwerkraft und Schub
-// und verbraucht Treibstoff. Noch kein Gelände: Unterhalb des Felds beginnt der Flug neu.
+// Stand: Schritt 3 des Plans in SPEC.md. Gelände mit Plattform, Landung und Absturz.
+// Noch ohne Level-Wechsel, Fähren und Wertung: Nach Landung oder Absturz beginnt der Flug neu.
 
 // --- Konstanten (logische Pixel) ---------------------------------------------
 const W = 240;
 const H = 320;
 const HUD_H = 24;
 const TURN_RATE = Math.PI; // 180°/s
-// Vorläufig feste Werte von Level 1 (Mond); werden in Schritt 4 durch die Level-Daten ersetzt.
-const GRAVITY = 1.62 * SCALE;
-const FUEL = 300;
 const START = { x: 40, y: 50, vx: 25, vy: 0, angle: 0 };
+const FOOT_Y = FEET[0].y; // Abstand der Füße unter der Fährenmitte
 
 // --- DOM ---------------------------------------------------------------------
 const canvas = document.getElementById('screen');
 const ctx = canvas.getContext('2d');
-const overlay = document.getElementById('overlay');
 const el = {
   fuel: document.getElementById('fuel'),
   physics: document.getElementById('physics'),
+  overlay: document.getElementById('overlay'),
 };
 
 const input = createInput(canvas, W, {
@@ -32,27 +33,149 @@ const input = createInput(canvas, W, {
 // --- Zustand -----------------------------------------------------------------
 // angle: 0 = Nase nach oben, positiv = im Uhrzeigersinn gedreht.
 const S = {
+  mode: 'fly', // fly | landed | crashed
+  level: LEVELS[0],
   ship: { ...START },
-  fuel: FUEL,
+  fuel: 0,
   thrusting: false,
+  debris: [],
+  timer: 0,
 };
-if (new URLSearchParams(location.search).has('debug')) window.__state = S;
-
-function resetFlight() {
-  S.ship = { ...START };
-  S.fuel = FUEL;
+// Zum Testen im Browser: mit ?debug in der Adresse ist der Zustand unter window.__state lesbar,
+// und window.__step(n) spult n Physikschritte vor, unabhängig von der Bildrate.
+if (new URLSearchParams(location.search).has('debug')) {
+  window.__state = S;
+  window.__step = (n = 1) => {
+    for (let i = 0; i < n; i++) update(1 / 120);
+    render();
+  };
 }
 
-function update(dt) {
+function startFlight() {
+  S.ship = { ...START };
+  S.fuel = S.level.fuel;
+  S.thrusting = false;
+  S.debris = [];
+  setMode('fly');
+}
+
+// --- Ablauf ------------------------------------------------------------------
+function updateFlight(dt) {
+  const { g, drag, wind, terrain, pad } = S.level;
   S.ship.angle += input.axis() * TURN_RATE * dt;
   S.thrusting = input.held('thrust') && S.fuel > 0; // leerer Tank: kein Schub
   S.fuel = burnFuel(S.fuel, S.thrusting, dt);
-  S.ship = stepShip(S.ship, { thrusting: S.thrusting, gravity: GRAVITY, dt });
+  S.ship = stepShip(S.ship, { thrusting: S.thrusting, gravity: g * SCALE, drag, wind, dt });
   S.ship.x = wrapX(S.ship.x, W);
-  if (S.ship.y > H + 10) resetFlight(); // vorläufig, bis es Gelände gibt
+
+  const verdict = judgeLanding(S.ship, terrain, pad, W, H);
+  if (verdict === 'landed') land();
+  else if (verdict === 'crashed') crash();
+}
+
+function land() {
+  // Sauber auf die Plattform stellen.
+  S.ship.y = H - padOf(S.level.terrain, S.level.pad).h - FOOT_Y;
+  S.ship.angle = 0;
+  S.ship.vx = 0;
+  S.ship.vy = 0;
+  S.thrusting = false;
+  S.timer = 2;
+  setMode('landed');
+}
+
+function crash() {
+  // Trümmer erben einen Teil der Fluggeschwindigkeit und fallen mit der Schwerkraft des Levels.
+  for (let i = 0; i < 14; i++) {
+    S.debris.push({
+      x: S.ship.x + (Math.random() - 0.5) * 10,
+      y: S.ship.y + (Math.random() - 0.5) * 10,
+      vx: S.ship.vx * 0.4 + (Math.random() - 0.5) * 80,
+      vy: -Math.abs(S.ship.vy) * 0.3 - Math.random() * 50,
+      color: i % 3 ? PAL.lightgrey : PAL.orange,
+    });
+  }
+  S.thrusting = false;
+  S.timer = 2;
+  setMode('crashed');
+}
+
+function updateDebris(dt) {
+  const gravity = S.level.g * SCALE;
+  for (const d of S.debris) {
+    d.vy += gravity * dt;
+    d.x += d.vx * dt;
+    d.y += d.vy * dt;
+    const ground = H - terrainHeightAt(S.level.terrain, wrapX(d.x, W));
+    if (d.y > ground) { // bleibt liegen
+      d.y = ground;
+      d.vx = 0;
+      d.vy = 0;
+    }
+  }
+}
+
+function update(dt) {
+  switch (S.mode) {
+    case 'fly':
+      updateFlight(dt);
+      break;
+    case 'landed':
+    case 'crashed':
+      updateDebris(dt);
+      S.timer -= dt;
+      if (S.timer <= 0) startFlight();
+      break;
+  }
+}
+
+function setMode(mode) {
+  S.mode = mode;
+  renderOverlay();
 }
 
 // --- Darstellung -------------------------------------------------------------
+function renderOverlay() {
+  const o = el.overlay;
+  o.className = 'hint';
+  if (S.mode === 'landed') o.innerHTML = '<h2>Gelandet!</h2>';
+  else if (S.mode === 'crashed') o.innerHTML = '<h2>Absturz</h2>';
+  else o.innerHTML = '';
+}
+
+// Höhe der Füße über dem Boden direkt unter der Fähre, in px.
+function altitude() {
+  const ground = H - terrainHeightAt(S.level.terrain, wrapX(S.ship.x, W));
+  return Math.max(0, ground - (S.ship.y + FOOT_Y));
+}
+
+function renderHud() {
+  el.fuel.textContent = `Tank ${Math.ceil(S.fuel)}`;
+  const m = (px) => (px / SCALE).toFixed(1);
+  el.physics.textContent = `h ${Math.round(altitude() / SCALE)} vx ${m(S.ship.vx)} vy ${m(S.ship.vy)}`;
+}
+
+function drawTerrain() {
+  const { terrain, pad } = S.level;
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  for (const [x, h] of terrain) ctx.lineTo(x, H - h);
+  ctx.lineTo(W, H);
+  ctx.closePath();
+  ctx.fillStyle = PAL.darkgrey;
+  ctx.fill();
+
+  ctx.strokeStyle = PAL.grey;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  terrain.forEach(([x, h], i) => (i ? ctx.lineTo(x, H - h) : ctx.moveTo(x, H - h)));
+  ctx.stroke();
+
+  const p = padOf(terrain, pad);
+  ctx.fillStyle = PAL.lightgreen;
+  ctx.fillRect(p.from, H - p.h - 1, p.to - p.from, 2);
+}
+
 // Die Fähre in ihren eigenen Koordinaten: Ursprung in der Mitte, Nase bei y = -6,
 // Füße bei (±6, 8). Gezeichnet wird sie verschoben und um angle gedreht.
 function drawShip(ship, thrusting) {
@@ -101,24 +224,6 @@ function drawShip(ship, thrusting) {
   ctx.restore();
 }
 
-function render() {
-  ctx.fillStyle = PAL.black;
-  ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = PAL.blue;
-  ctx.fillRect(0, HUD_H - 1, W, 1);
-  if (S.ship.y < HUD_H + 8) {
-    drawAltitudeMarker();
-  } else {
-    drawShip(S.ship, S.thrusting);
-    // Nahe am Rand zusätzlich auf der anderen Seite zeichnen, damit der Umlauf nicht springt.
-    if (S.ship.x < 10) drawShip({ ...S.ship, x: S.ship.x + W }, S.thrusting);
-    if (S.ship.x > W - 10) drawShip({ ...S.ship, x: S.ship.x - W }, S.thrusting);
-  }
-
-  el.fuel.textContent = `Tank ${Math.ceil(S.fuel)}`;
-  el.physics.textContent = `vx ${(S.ship.vx / SCALE).toFixed(1)} vy ${(S.ship.vy / SCALE).toFixed(1)}`;
-}
-
 // Fliegt die Fähre über den oberen Rand hinaus, zeigt ein Pfeil ihre Position
 // und die Höhe über dem Rand in Metern.
 function drawAltitudeMarker() {
@@ -132,7 +237,33 @@ function drawAltitudeMarker() {
   ctx.fillText(`+${metres} m`, x > W - 40 ? x - 6 : x + 6, y + 8);
 }
 
+function render() {
+  ctx.fillStyle = PAL.black;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = PAL.blue;
+  ctx.fillRect(0, HUD_H - 1, W, 1);
+
+  drawTerrain();
+
+  for (const d of S.debris) {
+    ctx.fillStyle = d.color;
+    ctx.fillRect(Math.round(d.x), Math.round(d.y) - 1, 2, 2);
+  }
+
+  if (S.mode !== 'crashed') {
+    if (S.ship.y < HUD_H + 8) {
+      drawAltitudeMarker();
+    } else {
+      drawShip(S.ship, S.thrusting);
+      // Nahe am Rand zusätzlich auf der anderen Seite zeichnen, damit der Umlauf nicht springt.
+      if (S.ship.x < 10) drawShip({ ...S.ship, x: S.ship.x + W }, S.thrusting);
+      if (S.ship.x > W - 10) drawShip({ ...S.ship, x: S.ship.x - W }, S.thrusting);
+    }
+  }
+
+  renderHud();
+}
+
 // --- Start -------------------------------------------------------------------
-overlay.className = 'hint';
-overlay.innerHTML = '<p>Sinkflug: Flugphysik</p><p>← → drehen, ↑ Schub</p>';
+startFlight();
 createLoop({ update, render }).start();
