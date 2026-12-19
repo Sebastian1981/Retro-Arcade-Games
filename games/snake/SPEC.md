@@ -1,7 +1,7 @@
 # Kettenreaktion (Snake-Prinzip)
 
-**Status: Entwurf zur Abnahme.** Noch kein Code. Nach der Abnahme wird das Spiel am Stück umgesetzt
-(siehe „Arbeitsweise ab Spiel 3“ in `CLAUDE.md`); diese Spezifikation ist dann der Vertrag.
+**Status: abgenommen, Umsetzung steht aus.** Diese Spezifikation ist der Vertrag
+(siehe „Arbeitsweise ab Spiel 3“ in `CLAUDE.md`).
 
 Eine Kette aus Teilchen wandert durch eine Kammer und fängt Neutronen ein. Jedes eingefangene
 Neutron verlängert die Kette. Der Ordnername `snake` bezeichnet das Genre, Name und Grafik sind eigene.

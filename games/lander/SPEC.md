@@ -1,7 +1,7 @@
 # Sinkflug (Lunar-Lander-Prinzip)
 
-**Status: Entwurf zur Abnahme.** Noch kein Code. Nach der Abnahme wird das Spiel am Stück umgesetzt
-(siehe „Arbeitsweise ab Spiel 3“ in `CLAUDE.md`); diese Spezifikation ist dann der Vertrag.
+**Status: abgenommen, in Umsetzung auf `develop`.** Diese Spezifikation ist der Vertrag
+(siehe „Arbeitsweise ab Spiel 3“ in `CLAUDE.md`).
 
 Eine Landefähre sinkt auf einen Himmelskörper. Mit begrenztem Treibstoff muss sie auf einer Plattform
 sanft aufsetzen. Der Ordnername `lander` bezeichnet das Genre, Name, Fähre und Gelände sind eigene.
@@ -102,3 +102,11 @@ Vorschläge; mit der Abnahme gelten sie als entschieden.
    Das hält das Spiel klein und auf dem Handy übersichtlich.
 5. **Drehung ohne Trägheit:** Die Fähre dreht mit fester Winkelgeschwindigkeit und stoppt sofort.
    Alternative: Drehimpuls, der gegengesteuert werden muss; realistischer, aber auf Touch kaum beherrschbar.
+
+## Entscheidungen während der Umsetzung
+Nicht in der abgenommenen Spezifikation enthalten oder abweichend davon, unterwegs entschieden:
+
+1. **Knopfleiste auf allen Geräten mit Touch**, nicht nur bei `pointer: coarse`. `input.js` setzt die
+   Klasse `touch` am `body`, wenn `pointer: coarse` zutrifft oder das Gerät Berührungspunkte meldet.
+   Grund: Tablets und Laptops mit Touchscreen melden oft `pointer: fine` und bekämen sonst keine Knöpfe.
+   Auf einem Touch-Laptop erscheint die Leiste damit auch; sie stört die Tastatur nicht.

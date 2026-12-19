@@ -1,7 +1,7 @@
 # Trümmerfeld (Asteroids-Prinzip)
 
-**Status: Entwurf zur Abnahme.** Noch kein Code. Nach der Abnahme wird das Spiel am Stück umgesetzt
-(siehe „Arbeitsweise ab Spiel 3“ in `CLAUDE.md`); diese Spezifikation ist dann der Vertrag.
+**Status: abgenommen, Umsetzung steht aus.** Diese Spezifikation ist der Vertrag
+(siehe „Arbeitsweise ab Spiel 3“ in `CLAUDE.md`).
 
 Ein Schiff treibt schwerelos durch ein Feld aus Gesteinsbrocken und zerschießt sie. Jeder Treffer
 teilt einen Brocken in kleinere. Der Ordnername `asteroids` bezeichnet das Genre, Name, Schiff und
