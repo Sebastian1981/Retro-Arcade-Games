@@ -31,13 +31,16 @@ Später Portfolio-Baustein auf der persönlichen Webseite. Eigener Flavor: Physi
 ## Projektplan
 | Nr. | Spiel | Ordner | Stand |
 |---|---|---|---|
-| 1 | Gitterbrecher (Breakout-Prinzip) | `games/breakout` | spielbar; Touch auf echtem Handy und Levels 3–5 noch ungetestet |
-| 2–5 | Vorschlag: Lunar Lander, Asteroids, Pong, Snake | – | Auswahl und Reihenfolge noch nicht endgültig |
+| 1 | Gitterbrecher (Breakout-Prinzip) | `games/breakout` | veröffentlicht, auch auf dem Handy getestet; Levels 3–5 noch ungetestet |
+| 2 | Pong-Prinzip (Name offen) | `games/pong` | `SPEC.md` als Entwurf, wartet auf Freigabe; noch kein Code |
+| 3–5 | Vorschlag: Lunar Lander, Asteroids, Snake | – | Auswahl und Reihenfolge noch nicht endgültig |
+
+Veröffentlicht unter https://sebastian1981.github.io/Retro-Arcade-Games/ (GitHub Pages, Branch `main`, Ordner `/`).
 
 Nächste Schritte:
-1. Gitterbrecher über GitHub Pages veröffentlichen, auf dem Handy testen.
-2. Zweites Spiel festlegen und nach der Arbeitsweise unten bauen.
-3. Dabei `loop.js`, `input.js`, `audio.js`, `highscores.js` nach `shared/` verschieben.
+1. Offene Entscheidungen in `games/pong/SPEC.md` klären, Spezifikation freigeben.
+2. Pong nach dem Plan in der Spezifikation bauen, Schritt für Schritt.
+3. Als ersten Schritt `loop.js`, `input.js`, `audio.js`, `highscores.js` nach `shared/` verschieben.
 
 Diese Tabelle und die Spieleliste in `README.md` und `index.html` bei jedem neuen Spiel
 oder Standwechsel im selben Commit aktualisieren.
