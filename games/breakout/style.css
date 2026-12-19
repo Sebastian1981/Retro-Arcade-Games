@@ -1,0 +1,124 @@
+:root {
+  --bar: 48px;
+  --border: #50459b;
+  --text: #887ecb;
+  --accent: #c9d487;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--border);
+  color: var(--text);
+  font-family: "Courier New", ui-monospace, monospace;
+  font-weight: bold;
+  text-transform: uppercase;
+  /* Kein Scrollen, Zoomen oder Markieren beim Ziehen des Schlägers */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Spielfeld 3:4, so groß wie Breite und Höhe es zulassen */
+#frame {
+  position: relative;
+  width: min(100vw, calc((100dvh - var(--bar)) * 0.75));
+  aspect-ratio: 3 / 4;
+  container-type: inline-size;
+  background: #000;
+}
+
+#screen {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+/* 1 logisches Pixel = 100cqw / 240 */
+#hud {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 7.5%;
+  padding: 0 1.5cqw;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: center;
+  font-size: 3.3cqw;
+  line-height: 1.3;
+  white-space: pre;
+  pointer-events: none;
+}
+
+#hud .right { text-align: right; }
+#physics { color: var(--accent); }
+
+#overlay {
+  position: absolute;
+  inset: 7.5% 0 0 0;
+  padding: 4cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 4cqw;
+  pointer-events: none;
+}
+
+#overlay.dim { background: rgba(0, 0, 0, 0.72); }
+#overlay.hint { justify-content: flex-end; padding-bottom: 28cqw; }
+#overlay:empty { display: none; }
+
+#overlay h1, #overlay h2 {
+  margin: 0 0 4cqw;
+  color: var(--accent);
+  font-size: 10cqw;
+  line-height: 1.1;
+}
+#overlay h2 { font-size: 8cqw; }
+#overlay p { margin: 1.5cqw 0; }
+#overlay .small { font-size: 3.3cqw; color: #adadad; margin-top: 4cqw; }
+#overlay .new { color: #9ae29b; }
+#overlay ol { list-style: none; margin: 0; padding: 0; font-size: 3.6cqw; }
+
+.blink { color: #fff; animation: blink 1s steps(2, jump-none) infinite; }
+@keyframes blink { 50% { opacity: 0.25; } }
+
+#bar {
+  height: var(--bar);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+#bar a, #bar button {
+  font: inherit;
+  text-transform: inherit;
+  text-decoration: none;
+  color: #000;
+  background: var(--text);
+  border: 0;
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#bar button:disabled { opacity: 0.45; cursor: default; }
+#bar a:focus-visible, #bar button:focus-visible { outline: 2px solid #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .blink { animation: none; }
+}

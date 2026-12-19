@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#50459b">
+  <title>Retro-Arcade-Games</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: #50459b;
+      color: #887ecb;
+      font-family: "Courier New", ui-monospace, monospace;
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+    main {
+      width: min(100%, 520px);
+      padding: 28px 24px;
+      background: #000;
+    }
+    h1 { margin: 0 0 6px; color: #c9d487; font-size: 26px; }
+    p { margin: 0 0 22px; font-size: 14px; }
+    ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    a, .soon {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      font-size: 15px;
+      text-decoration: none;
+    }
+    a { color: #000; background: #887ecb; }
+    a:hover, a:focus-visible { background: #fff; outline: none; }
+    .soon { color: #626262; border: 2px dashed #626262; }
+    small { font-size: 12px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Retro-Arcade-Games</h1>
+    <p>Fünf Minuten Pause. Mit Physik.</p>
+    <ul>
+      <li><a href="games/breakout/index.html"><span>Gitterbrecher</span><small>Spielen →</small></a></li>
+      <li><span class="soon"><span>Weitere Spiele</span><small>in Arbeit</small></span></li>
+    </ul>
+  </main>
+</body>
+</html>
