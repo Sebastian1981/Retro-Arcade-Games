@@ -234,7 +234,7 @@ function renderOverlay() {
     o.innerHTML = `<h1>Sinkflug</h1>
       <p>Setze die Fähre sanft auf die grüne Plattform.</p>
       <p class="blink">Leertaste oder Tippen</p>
-      <p class="small">← → drehen &nbsp; ↑ oder Leertaste: Schub<br>
+      <p class="small">← → drehen<br>Pfeil hoch oder Leertaste: Schub<br>
       Landen: aufrecht, vx und vy grün<br>P: Pause &nbsp; M: Ton</p>
       ${scoreTable()}`;
   } else if (S.mode === 'paused') {
