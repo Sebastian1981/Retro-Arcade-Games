@@ -1,7 +1,6 @@
-# Pong-Prinzip (Arbeitstitel, Name offen)
+# Impulsduell (Pong-Prinzip)
 
-**Status: Entwurf zur Freigabe.** Noch kein Code. Die offenen Entscheidungen stehen am Ende;
-alles andere ist ein Vorschlag und darf geändert werden.
+**Status: freigegeben am 19.12.2026.** Die getroffenen Entscheidungen stehen am Ende.
 
 Ein Duell gegen den Computer: Zwei Schläger spielen sich ein Teilchen zu. Wer es am Gegner
 vorbeibringt, bekommt den Punkt. Der Ordnername `pong` bezeichnet das Genre, Name und Grafik sind eigene.
@@ -77,17 +76,16 @@ damit der Diff gelesen werden kann.
 6. **Ausbau:** Ton, Bestenliste, Start- und Pausenbildschirm, HUD mit `v` und `τ`.
 7. **Einbinden:** Startseite, `README.md` und Projektplan in `CLAUDE.md` aktualisieren.
 
-## Offene Entscheidungen
-Mit Empfehlung, aber nicht entschieden:
+## Entscheidungen
+Bei der Freigabe entschieden, jeweils mit der verworfenen Alternative:
 
-1. **Name.** Vorschläge: „Impulsduell“, „Rückprall“, „Totzeit“. Empfehlung: „Impulsduell“.
-2. **Format.** Hochformat (Schläger unten und oben) oder klassisches Querformat (links und rechts).
-   Empfehlung: Hochformat, weil es auf dem Handy besser passt und die Eingabe unverändert bleibt.
-3. **Rundenlänge und Niederlage.** Runde bis 5 Punkte, verlorene Runde beendet das Spiel.
-   Alternative: 3 Leben über alle Runden. Empfehlung: wie beschrieben, das hält eine Partie bei etwa 5 Minuten.
-4. **Gemeinsame Physik.** `physics.js` zunächst nur für Pong, Gitterbrecher bleibt unangetastet.
-   Alternative: gleich nach `shared/` legen und Gitterbrecher darauf umstellen.
-   Empfehlung: zunächst nur Pong; umstellen, wenn ein drittes Spiel dieselbe Logik braucht.
-5. **Pull-Requests und automatische Tests.** Jeden Schritt als Pull-Request mergen und die Tests über
-   GitHub Actions bei jedem PR laufen lassen, oder weiter lokal auf dem Branch committen und am Ende einmal mergen.
-   Empfehlung: ein PR pro Schritt mit automatischen Tests, weil `main` die veröffentlichte Seite ist.
+1. **Name:** „Impulsduell“. Verworfen: „Rückprall“, „Totzeit“.
+2. **Format:** Hochformat mit Schlägern unten und oben, weil es auf dem Handy besser passt und die
+   Eingabe unverändert bleibt. Verworfen: klassisches Querformat.
+3. **Niederlage:** Runde bis 5 Punkte, eine verlorene Runde beendet das Spiel; das hält eine Partie
+   bei etwa 5 Minuten. Verworfen: 3 Leben über alle Runden.
+4. **Gemeinsame Physik:** `physics.js` zunächst nur für Impulsduell, Gitterbrecher bleibt unangetastet.
+   Umstellen, wenn ein drittes Spiel dieselbe Logik braucht. Verworfen: sofort nach `shared/`.
+5. **Pull-Requests:** Ein PR pro Schritt des Plans, weil `main` die veröffentlichte Seite ist.
+   Sobald es Tests gibt (Schritt 3), laufen sie über GitHub Actions bei jedem PR.
+   Verworfen: lokal committen und am Ende einmal mergen.
