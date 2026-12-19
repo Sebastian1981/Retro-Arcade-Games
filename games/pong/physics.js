@@ -75,3 +75,12 @@ export function opponentStep({ x, targetX, maxSpeed, dt, min, max }) {
   const move = Math.max(-maxMove, Math.min(maxMove, targetX - x));
   return Math.max(min, Math.min(max, x + move));
 }
+
+// --- Ballwechsel -------------------------------------------------------------
+export const RALLY_GAIN = 1.04; // Tempozuwachs pro Schlägertreffer
+export const RALLY_MAX = 1.8; // Obergrenze als Vielfaches des Grundtempos
+
+// Tempo nach einem Schlägertreffer: 4 % schneller, höchstens das 1,8-Fache des Grundtempos.
+export function rallySpeed(speed, baseSpeed) {
+  return Math.min(speed * RALLY_GAIN, baseSpeed * RALLY_MAX);
+}
