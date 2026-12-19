@@ -42,3 +42,36 @@ export function reflectWalls(x, vx, min, max) {
   if (x > max) return { x: max, vx: -Math.abs(vx), hit: true };
   return { x, vx, hit: false };
 }
+
+// --- Gegner mit Reaktionszeit (Totzeit) --------------------------------------
+// Der Gegner sieht das Teilchen nicht dort, wo es ist, sondern dort, wo es vor
+// der Zeit `delay` war. Dazu merken wir uns einen Verlauf von Beobachtungen
+// { t, value } in zeitlicher Reihenfolge und lesen daraus den alten Stand.
+
+// Hängt eine Beobachtung an und verwirft, was älter als `keep` Sekunden ist.
+// Die jüngste Beobachtung vor dieser Grenze bleibt erhalten, damit delayedValue
+// für delay <= keep immer einen Wert findet.
+export function recordSample(history, t, value, keep) {
+  history.push({ t, value });
+  while (history.length > 1 && history[1].t <= t - keep) history.shift();
+  return history;
+}
+
+// Liefert die jüngste Beobachtung, die mindestens `delay` Sekunden alt ist.
+// null, wenn es noch keine so alte gibt: Der Gegner hat dann noch nichts gesehen.
+export function delayedValue(history, t, delay) {
+  let found = null;
+  for (const sample of history) {
+    if (sample.t > t - delay) break;
+    found = sample.value;
+  }
+  return found;
+}
+
+// Ein Zeitschritt der Gegnerbewegung: fährt von x auf targetX zu, höchstens
+// maxSpeed * dt weit und ohne über das Ziel hinauszuschießen. Ergebnis liegt in [min, max].
+export function opponentStep({ x, targetX, maxSpeed, dt, min, max }) {
+  const maxMove = maxSpeed * dt;
+  const move = Math.max(-maxMove, Math.min(maxMove, targetX - x));
+  return Math.max(min, Math.min(max, x + move));
+}
