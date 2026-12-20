@@ -84,3 +84,25 @@ export const RALLY_MAX = 1.8; // Obergrenze als Vielfaches des Grundtempos
 export function rallySpeed(speed, baseSpeed) {
   return Math.min(speed * RALLY_GAIN, baseSpeed * RALLY_MAX);
 }
+
+// --- Vorhersage des Auftreffpunkts --------------------------------------------
+// Wo kreuzt das Teilchen die waagerechte Linie lineY? Gerade Flugbahn ab (x, y) mit
+// Geschwindigkeit (vx, vy); an den Seitenwänden min und max wird sie gespiegelt.
+// maxBounces begrenzt, wie viele Banden eingerechnet werden: Danach wird die Bahn
+// gerade weitergedacht und das Ergebnis auf [min, max] begrenzt.
+// Liefert null, wenn das Teilchen die Linie nicht erreicht (fliegt weg oder waagerecht).
+export function predictImpactX({ x, y, vx, vy, lineY, min, max, maxBounces = Infinity }) {
+  let remaining = (lineY - y) / vy; // Flugzeit bis zur Linie
+  if (!(remaining > 0) || !Number.isFinite(remaining)) return null;
+  let px = Math.max(min, Math.min(max, x));
+  let pvx = vx;
+  for (let bounces = 0; pvx !== 0 && bounces < maxBounces; bounces += 1) {
+    const wall = pvx > 0 ? max : min;
+    const timeToWall = (wall - px) / pvx;
+    if (timeToWall >= remaining) break; // die Linie kommt vor der nächsten Wand
+    px = wall;
+    pvx = -pvx;
+    remaining -= timeToWall;
+  }
+  return Math.max(min, Math.min(max, px + pvx * remaining));
+}
