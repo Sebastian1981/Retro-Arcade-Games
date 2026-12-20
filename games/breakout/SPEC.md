@@ -35,6 +35,8 @@ Aktuell 5 Levels: Kubisch, Schachbrett, Pyramide, Doppelspalt, Diamant.
 
 ## Technik
 - Logische Auflösung 240 × 320 (Hochformat, passt auf Handy und Desktop), oben 24 px HUD.
+- Schläger 36 × 8. Zuerst 5 px dick; dicker gemacht, weil der Finger ihn auf dem Handy verdeckte.
+  Die Breite bleibt, damit das Spiel nicht leichter wird. Er wächst nach oben, die Unterkante bleibt.
 - Fester Physikschritt 1/120 s; Kollision achsengetrennt (erst x, dann y) gegen Rechtecke.
 - Highscores: die besten 5 in `localStorage` unter `rag.breakout.scores`.
 - Ton: kurze Rechteckwellen über Web Audio.

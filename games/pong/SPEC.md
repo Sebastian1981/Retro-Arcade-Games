@@ -52,7 +52,7 @@ Steigende Parameter als Daten in `levels.js`. Werte sind Startwerte und werden b
 Ab Level 6 steigen Tempo und Gegnertempo um je 10 px/s weiter, τ bleibt bei 120 ms.
 
 ## Technik
-- Logische Auflösung 240 × 320 wie Gitterbrecher, oben 24 px HUD. Schläger 36 × 5, Teilchen 4 × 4.
+- Logische Auflösung 240 × 320 wie Gitterbrecher, oben 24 px HUD. Schläger 36 × 8, Teilchen 4 × 4.
 - Fester Physikschritt 1/120 s, Text als HTML über dem Canvas, Farben aus der 16-Farben-Palette.
 - **Geteilte Module:** `loop.js`, `input.js`, `audio.js`, `highscores.js` wandern aus `games/breakout`
   nach `shared/` und werden von beiden Spielen importiert.
@@ -104,3 +104,6 @@ Nicht in der freigegebenen Spezifikation enthalten, unterwegs entschieden:
 5. **Zustand über `?debug` lesbar** (`window.__state`), damit Browsertests Runden gezielt herbeiführen können.
 6. **Level-Werte unverändert** wie in der Tabelle oben. Ob sie sich gut spielen, ist nicht beurteilt
    worden und Teil der Abnahme.
+7. **Schläger 8 statt 5 px dick** (nach der Abnahme). Auf dem Handy verdeckte der Finger den Schläger.
+   Die Breite bleibt 36 px, damit das Spiel nicht leichter wird. Beide Schläger wachsen zur Feldmitte
+   hin (je 3 px), die Außenkanten bleiben. 8 statt rechnerisch 7,5, weil nur ganze Pixel gehen.
