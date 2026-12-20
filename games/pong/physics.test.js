@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   normalize, paddleBounce, reflectWalls, recordSample, delayedValue, opponentStep, rallySpeed,
-  MAX_BOUNCE, MIN_VERTICAL,
+  predictImpactX, opponentTarget, aimOffset, MAX_BOUNCE, MIN_VERTICAL,
 } from './physics.js';
-import { LEVELS, levelParams } from './levels.js';
+import { LEVELS, OPPONENTS, levelParams } from './levels.js';
 
 const near = (actual, expected, eps = 1e-9) =>
   assert.ok(Math.abs(actual - expected) < eps, `${actual} sollte ${expected} sein`);
@@ -160,4 +160,131 @@ test('levels: jedes Level ist schwerer als das vorige', () => {
     assert.ok(LEVELS[i].opponentSpeed > LEVELS[i - 1].opponentSpeed);
     assert.ok(LEVELS[i].reaction < LEVELS[i - 1].reaction);
   }
+});
+
+// --- Vorhersage des Auftreffpunkts --------------------------------------------
+// Feld von x = 0 bis 100, das Teilchen fliegt nach oben (vy < 0) zur Linie y = 0.
+const predict = (overrides = {}) => predictImpactX({
+  x: 50, y: 100, vx: 0, vy: -100, lineY: 0, min: 0, max: 100, ...overrides,
+});
+
+test('predictImpactX: gerader Flug ohne Bande', () => {
+  near(predict(), 50);
+  near(predict({ vx: 30 }), 80); // 1 s Flugzeit, 30 nach rechts
+  near(predict({ vx: -30 }), 20);
+});
+
+test('predictImpactX: eine Bande wird gespiegelt', () => {
+  // 80 nach rechts in 1 s: nach 50 an der Wand, die restlichen 30 zurück
+  near(predict({ vx: 80 }), 70);
+  near(predict({ vx: -80 }), 30);
+});
+
+test('predictImpactX: mehrere Banden', () => {
+  // 230 nach rechts: 50 bis zur rechten Wand, 100 bis zur linken, 80 wieder nach rechts
+  near(predict({ vx: 230 }), 80);
+});
+
+test('predictImpactX: stimmt mit der schrittweisen Simulation überein', () => {
+  let x = 37;
+  let y = 100;
+  let vx = 173;
+  const vy = -61;
+  const expected = predictImpactX({ x, y, vx, vy, lineY: 0, min: 0, max: 100 });
+  const dt = 1 / 12000;
+  while (y > 0) {
+    x += vx * dt;
+    y += vy * dt;
+    const wall = reflectWalls(x, vx, 0, 100);
+    x = wall.x;
+    vx = wall.vx;
+  }
+  near(x, expected, 0.1);
+});
+
+test('predictImpactX: begrenzte Zahl der Banden denkt die Bahn danach gerade weiter', () => {
+  // Ohne Bande gerechnet läge der Punkt bei 50 + 230 = 280, begrenzt auf die Wand.
+  near(predict({ vx: 230, maxBounces: 0 }), 100);
+  // Mit einer Bande: 50 bis zur rechten Wand, dann 180 nach links, begrenzt auf die linke Wand.
+  near(predict({ vx: 230, maxBounces: 1 }), 0);
+  // Reicht die erlaubte Zahl aus, ändert die Grenze nichts.
+  near(predict({ vx: 80, maxBounces: 1 }), 70);
+});
+
+test('predictImpactX: null, wenn das Teilchen die Linie nicht erreicht', () => {
+  assert.equal(predict({ vy: 100 }), null); // fliegt weg
+  assert.equal(predict({ vy: 0 }), null); // fliegt waagerecht
+  assert.equal(predict({ y: -5 }), null); // ist schon vorbei
+});
+
+test('predictImpactX: funktioniert auch für eine Linie unterhalb (vy > 0)', () => {
+  near(predict({ y: 0, vy: 100, lineY: 100, vx: 80 }), 70);
+});
+
+// --- Zielwahl der Gegner -------------------------------------------------------
+const target = (overrides = {}) => opponentTarget({
+  seen: { x: 50, y: 100, vx: 80, vy: -100, approaching: true },
+  predicts: false, maxBounces: Infinity, lineY: 0, min: 0, max: 100, center: 50, ...overrides,
+});
+
+test('opponentTarget: ohne Beobachtung oder bei wegfliegendem Teilchen die Mitte', () => {
+  near(target({ seen: null }), 50);
+  near(target({ seen: { x: 10, y: 100, vx: 0, vy: 100, approaching: false } }), 50);
+  near(target({ seen: { x: 10, y: 100, vx: 0, vy: 100, approaching: false }, predicts: true }), 50);
+});
+
+test('opponentTarget: ohne Vorhersage die gesehene Position', () => {
+  near(target({ seen: { x: 20, y: 100, vx: 80, vy: -100, approaching: true } }), 20);
+});
+
+test('opponentTarget: mit Vorhersage der Auftreffpunkt samt Bande', () => {
+  near(target({ predicts: true }), 70);
+  near(target({ predicts: true, maxBounces: 0 }), 100);
+});
+
+test('Gegner: Verfolger und Sprinter fahren nach, nur der Vorausdenker rechnet voraus', () => {
+  assert.deepEqual(OPPONENTS.map((o) => o.name), ['Verfolger', 'Sprinter', 'Vorausdenker']);
+  assert.deepEqual(OPPONENTS.map((o) => o.predicts), [false, false, true]);
+  assert.deepEqual(OPPONENTS.map((o) => o.speedFactor), [1, 1.95, 1]);
+});
+
+test('Gegner: nur der Sprinter reagiert schneller, nur der Vorausdenker irrt sich', () => {
+  assert.ok(OPPONENTS[1].reactionFactor < 1);
+  assert.deepEqual([OPPONENTS[0].reactionFactor, OPPONENTS[2].reactionFactor], [1, 1]);
+  assert.deepEqual([OPPONENTS[0].aimError, OPPONENTS[1].aimError], [0, 0]);
+  assert.ok(OPPONENTS[2].aimError > 0);
+  assert.ok(OPPONENTS[2].correctFrom > 0 && OPPONENTS[2].correctFrom < 1);
+});
+
+test('opponentTarget: der Irrtum verschiebt nur das vorausgerechnete Ziel', () => {
+  const seen = { x: 50, y: 100, vx: 80, vy: -100, approaching: true, offset: 12 };
+  near(target({ seen, predicts: true }), 82); // 70 + 12
+  near(target({ seen }), 50); // ohne Vorhersage bleibt es die gesehene Position
+  near(target({ seen: { ...seen, offset: 500 }, predicts: true }), 100); // an der Wand begrenzt
+  near(target({ seen: { ...seen, offset: -500 }, predicts: true }), 0);
+});
+
+test('opponentTarget: ab correctionY schrumpft der Irrtum bis zur Linie auf null', () => {
+  // Gerader Flug nach oben bei x = 50, Irrtum 20, Nachjustieren ab y = 40 (Linie bei 0).
+  const at = (y) => target({
+    seen: { x: 50, y, vx: 0, vy: -100, approaching: true, offset: 20 }, predicts: true, correctionY: 40,
+  });
+  near(at(100), 70); // noch weit weg: voller Irrtum
+  near(at(40), 70); // genau an der Grenze: noch voll
+  near(at(20), 60); // halber Weg: halber Irrtum
+  near(at(4), 52);
+  near(at(0.001), 50, 0.01); // kurz vor der Linie: fast genau
+});
+
+test('aimOffset: Anteil der seitlichen Strecke bis zur Linie', () => {
+  // 1 s Flugzeit, 80 seitlich: 15 % davon sind 12
+  near(aimOffset({ y: 100, vx: 80, vy: -100, lineY: 0, error: 0.15 }), 12);
+  near(aimOffset({ y: 100, vx: -80, vy: -100, lineY: 0, error: 0.15 }), 12); // Richtung von vx egal
+  near(aimOffset({ y: 100, vx: 80, vy: -100, lineY: 0, error: -0.15 }), -12);
+});
+
+test('aimOffset: gerade Bälle und wegfliegende Teilchen haben keinen Irrtum', () => {
+  near(aimOffset({ y: 100, vx: 0, vy: -100, lineY: 0, error: 0.15 }), 0);
+  near(aimOffset({ y: 100, vx: 80, vy: 100, lineY: 0, error: 0.15 }), 0);
+  near(aimOffset({ y: 100, vx: 80, vy: 0, lineY: 0, error: 0.15 }), 0);
 });

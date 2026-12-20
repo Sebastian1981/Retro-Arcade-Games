@@ -4,9 +4,9 @@ import { createAudio } from '../../shared/audio.js';
 import { createHighscores } from '../../shared/highscores.js';
 import { PAL } from '../../shared/palette.js';
 import {
-  normalize, paddleBounce, reflectWalls, recordSample, delayedValue, opponentStep, rallySpeed,
+  normalize, paddleBounce, reflectWalls, recordSample, delayedValue, opponentStep, opponentTarget, aimOffset, rallySpeed,
 } from './physics.js';
-import { levelParams, WIN_POINTS } from './levels.js';
+import { levelParams, WIN_POINTS, OPPONENTS } from './levels.js';
 
 // --- Konstanten (logische Pixel) ---------------------------------------------
 const W = 240;
@@ -37,13 +37,29 @@ const el = {
 
 const input = createInput(canvas, W);
 const audio = createAudio();
-const scores = createHighscores('rag.pong.scores');
+// Eine Bestenliste je Gegner. Der Verfolger behält den alten Schlüssel, damit vorhandene Einträge gelten.
+const scoreLists = ['rag.pong.scores', 'rag.pong.scores.2', 'rag.pong.scores.3'].map((key) => createHighscores(key));
+const scores = () => scoreLists[S.opponentType];
+
+// Die zuletzt gewählte Nummer des Gegners (1–3) bleibt über das Neuladen hinaus gemerkt.
+const OPPONENT_KEY = 'rag.pong.opponent';
+function loadOpponentType() {
+  try {
+    const n = Number(localStorage.getItem(OPPONENT_KEY));
+    return Number.isInteger(n) && n >= 1 && n <= OPPONENTS.length ? n - 1 : 0;
+  } catch {
+    return 0;
+  }
+}
 
 // --- Zustand -----------------------------------------------------------------
 const centered = () => ({ x: (W - PADDLE_W) / 2, v: 0 });
 const S = {
   mode: 'title', // title | play | paused | roundwon | gameover
   level: 0, // fortlaufend ab 0
+  opponentType: loadOpponentType(), // Index in OPPONENTS: welcher Gegner oben spielt
+  aim: null, // x-Wert, an dem der Vorausdenker das Teilchen erwartet; null = keine Marke
+  aimOffset: 0, // sein Irrtum beim laufenden Schlag in px, einmal pro Schlag gewürfelt
   params: levelParams(0),
   score: 0, // Wertung für die Bestenliste
   points: { player: 0, opponent: 0 }, // Punktestand der laufenden Runde
@@ -53,7 +69,7 @@ const S = {
   serveTimer: 0,
   serveDir: DOWN,
   time: 0, // Spielzeit in s, Zeitstempel für die Beobachtungen des Gegners
-  seen: [], // Verlauf dessen, was der Gegner beobachtet: { t, value: { x, approaching } }
+  seen: [], // Verlauf dessen, was der Gegner beobachtet: { t, value: { x, y, vx, vy, approaching } }
   timer: 0,
   rank: 0, // Platz in der Bestenliste nach Spielende, 0 = nicht dabei
 };
@@ -61,6 +77,16 @@ const S = {
 if (new URLSearchParams(location.search).has('debug')) window.__state = S;
 
 // --- Ablauf: Spiel, Runde, Aufschlag ------------------------------------------
+// Wählt den Gegner (Index in OPPONENTS). Nur auf dem Startbildschirm möglich.
+function chooseOpponent(index) {
+  if (S.mode !== 'title' || !OPPONENTS[index]) return;
+  S.opponentType = index;
+  try {
+    localStorage.setItem(OPPONENT_KEY, String(index + 1));
+  } catch { /* nicht speicherbar */ }
+  renderOverlay();
+}
+
 function newGame() {
   S.score = 0;
   S.rank = 0;
@@ -86,6 +112,8 @@ function prepareServe(dir) {
   S.serveTimer = SERVE_DELAY;
   S.serveDir = dir;
   S.seen.length = 0; // neuer Ballwechsel: alte Beobachtungen gelten nicht mehr
+  S.aim = null;
+  S.aimOffset = 0;
 }
 
 function serve() {
@@ -93,7 +121,21 @@ function serve() {
   const v = normalize(Math.sin(angle), S.serveDir * Math.cos(angle), S.ball.speed);
   S.ball.vx = v.vx;
   S.ball.vy = v.vy;
+  rollAimOffset();
   audio.beep(440, 0.05);
+}
+
+// Reaktionszeit des gewählten Gegners im laufenden Level.
+const reactionTime = () => S.params.reaction * OPPONENTS[S.opponentType].reactionFactor;
+
+// Würfelt den Irrtum des Gegners für den Schlag, der gerade begonnen hat. Er gilt, bis das
+// Teilchen wieder geschlagen wird; der Gegner sieht ihn wie alles andere erst nach τ.
+function rollAimOffset() {
+  const { aimError } = OPPONENTS[S.opponentType];
+  S.aimOffset = aimOffset({
+    y: S.ball.y, vx: S.ball.vx, vy: S.ball.vy, lineY: OPPONENT_Y + PADDLE_H,
+    error: (Math.random() * 2 - 1) * aimError,
+  });
 }
 
 // winner: 'player' oder 'opponent'. Der nächste Aufschlag geht zu dem, der den Punkt abgegeben hat.
@@ -117,7 +159,7 @@ function scorePoint(winner) {
     [523, 659, 784, 1047].forEach((f, i) => audio.beep(f, 0.09, { delay: 0.2 + i * 0.09 }));
     setMode('roundwon');
   } else {
-    S.rank = scores.add(S.score);
+    S.rank = scores().add(S.score);
     S.timer = 0.8; // kurze Sperre, damit ein Tastendruck aus dem Spiel nicht sofort neu startet
     setMode('gameover');
   }
@@ -138,21 +180,32 @@ function updatePlayer(dt) {
   p.v = p.v * 0.85 + ((p.x - before) / dt) * 0.15;
 }
 
-// Der Gegner beobachtet in jedem Schritt, wo das Teilchen ist und ob es auf ihn zufliegt.
+// Der Gegner beobachtet in jedem Schritt, wo das Teilchen ist und wohin es fliegt.
 // Er handelt aber nach dem Stand von vor τ Sekunden: Fliegt es (nach diesem alten
-// Stand) auf ihn zu, fährt er zur alten Position, sonst zurück zur Mitte.
+// Stand) auf ihn zu, fährt er zu seinem Ziel, sonst zurück zur Mitte. Das Ziel hängt
+// vom gewählten Gegner ab: die alte Position oder der daraus berechnete Auftreffpunkt.
 function updateOpponent(dt) {
   const o = S.opponent;
   const ball = S.ball;
-  const { reaction, opponentSpeed } = S.params;
+  const type = OPPONENTS[S.opponentType];
+  const { opponentSpeed } = S.params;
+  const reaction = reactionTime();
   if (S.serveTimer <= 0) {
-    recordSample(S.seen, S.time, { x: ball.x + BALL / 2, approaching: ball.vy < 0 }, reaction);
+    recordSample(S.seen, S.time, {
+      x: ball.x + BALL / 2, y: ball.y, vx: ball.vx, vy: ball.vy, approaching: ball.vy < 0, offset: S.aimOffset,
+    }, reaction);
   }
   const seen = delayedValue(S.seen, S.time, reaction);
-  const targetCenter = seen && seen.approaching ? seen.x : W / 2;
+  const targetCenter = opponentTarget({
+    seen, predicts: type.predicts, maxBounces: type.maxBounces,
+    lineY: OPPONENT_Y + PADDLE_H, min: BALL / 2, max: W - BALL / 2, center: W / 2,
+    correctionY: OPPONENT_Y + PADDLE_H + (PLAYER_Y - OPPONENT_Y - PADDLE_H) * type.correctFrom,
+  });
+  S.aim = type.predicts && seen && seen.approaching ? targetCenter : null;
   const before = o.x;
   o.x = opponentStep({
-    x: o.x, targetX: targetCenter - PADDLE_W / 2, maxSpeed: opponentSpeed, dt, min: 0, max: W - PADDLE_W,
+    x: o.x, targetX: targetCenter - PADDLE_W / 2, maxSpeed: opponentSpeed * type.speedFactor, dt,
+    min: 0, max: W - PADDLE_W,
   });
   o.v = o.v * 0.85 + ((o.x - before) / dt) * 0.15;
 }
@@ -209,6 +262,7 @@ function bounceOff(paddle, direction) {
   });
   ball.vx = v.vx;
   ball.vy = v.vy;
+  rollAimOffset();
 }
 
 function update(dt) {
@@ -218,9 +272,15 @@ function update(dt) {
   }
   const action = input.takeAction();
   const pause = input.takePause();
+  const presses = input.takePresses(); // immer abholen, damit sich nichts aus dem Spiel aufstaut
 
   switch (S.mode) {
     case 'title':
+      // Tasten 1–3 wählen den Gegner.
+      for (const code of presses) {
+        const digit = /^(?:Digit|Numpad)([1-9])$/.exec(code);
+        if (digit) chooseOpponent(Number(digit[1]) - 1);
+      }
       if (action) newGame();
       break;
     case 'play':
@@ -243,7 +303,7 @@ function update(dt) {
       break;
     case 'gameover':
       S.timer -= dt;
-      if (action && S.timer <= 0) newGame();
+      if (action && S.timer <= 0) setMode('title'); // zurück zur Auswahl des Gegners
       break;
   }
 }
@@ -259,24 +319,37 @@ document.addEventListener('visibilitychange', () => {
 });
 el.pause.addEventListener('click', () => { input.pressPause(); el.pause.blur(); });
 el.mute.addEventListener('click', () => { input.pressMute(); el.mute.blur(); });
+// Knöpfe zur Wahl des Gegners auf dem Startbildschirm. Sie werden mit dem Overlay neu
+// erzeugt, deshalb hört das Overlay selbst zu.
+el.overlay.addEventListener('click', (e) => {
+  const button = e.target.closest('button[data-opponent]');
+  if (button) chooseOpponent(Number(button.dataset.opponent));
+});
 
 // --- Darstellung -------------------------------------------------------------
 const pad = (n, len) => String(n).padStart(len, '0');
 
 function scoreTable() {
-  const list = scores.load();
+  const list = scores().load();
   if (!list.length) return '';
   const rows = list.map((s, i) => {
     const mark = S.mode === 'gameover' && S.rank === i + 1 ? ' class="new"' : '';
     return `<li${mark}>${i + 1}. ${pad(s, 6)}</li>`;
   });
-  return `<p class="small">Bestenliste</p><ol>${rows.join('')}</ol>`;
+  return `<p class="small">Bestenliste ${OPPONENTS[S.opponentType].name}</p><ol>${rows.join('')}</ol>`;
 }
 
 function renderButtons() {
   el.pause.textContent = S.mode === 'paused' ? 'Weiter' : 'Pause';
   el.pause.disabled = !['play', 'paused'].includes(S.mode);
   el.mute.textContent = audio.muted ? 'Ton: aus' : 'Ton: an';
+}
+
+function opponentButtons() {
+  return OPPONENTS.map((o, i) => {
+    const sel = i === S.opponentType;
+    return `<button type="button" data-opponent="${i}" aria-pressed="${sel}"${sel ? ' class="sel"' : ''}>${i + 1} ${o.name}</button>`;
+  }).join('');
 }
 
 function renderOverlay() {
@@ -286,7 +359,9 @@ function renderOverlay() {
     case 'title':
       o.className = 'dim';
       o.innerHTML = `<h1>Impuls&shy;duell</h1>
-        <p>Dein Schläger unten. Der Gegner reagiert mit Verzögerung.</p>
+        <p class="small">Gegner wählen (1–3)</p>
+        <div class="choices">${opponentButtons()}</div>
+        <p class="hint-line">${OPPONENTS[S.opponentType].hint}</p>
         <p class="blink">Leertaste oder Tippen</p>
         <p class="small">← → oder ziehen: Schläger<br>P: Pause &nbsp; M: Ton</p>
         ${scoreTable()}`;
@@ -321,11 +396,12 @@ function setText(node, key, text) {
 
 function renderHud() {
   setText(el.score, 'score', `Punkte ${pad(S.score, 6)}`);
-  setText(el.best, 'best', `Rekord ${pad(Math.max(scores.best(), S.score), 6)}`);
-  setText(el.level, 'level', `Level ${S.level + 1}  Du ${S.points.player} : ${S.points.opponent}`);
+  setText(el.best, 'best', `Rekord ${pad(Math.max(scores().best(), S.score), 6)}`);
+  const name = OPPONENTS[S.opponentType].name;
+  setText(el.level, 'level', `L${S.level + 1}  Du ${S.points.player} : ${S.points.opponent} ${name}`);
   // v: Betrag der Geschwindigkeit des Teilchens, τ: Reaktionszeit des Gegners
   const v = S.serveTimer > 0 || S.mode === 'title' ? 0 : Math.round(S.ball.speed);
-  setText(el.physics, 'physics', `v ${v} px/s  τ ${Math.round(S.params.reaction * 1000)} ms`);
+  setText(el.physics, 'physics', `v ${v} px/s  τ ${Math.round(reactionTime() * 1000)} ms`);
 }
 
 function drawPaddle(paddle, y, tip) {
@@ -350,6 +426,11 @@ function render() {
   for (let x = 2; x < W; x += 8) ctx.fillRect(x, midY, 4, 1);
 
   drawPaddle(S.opponent, OPPONENT_Y, PAL.lightred);
+  // Marke des Vorausdenkers: Hier erwartet er das Teilchen.
+  if (S.aim !== null && (S.mode === 'play' || S.mode === 'paused')) {
+    ctx.fillStyle = PAL.yellow;
+    ctx.fillRect(Math.round(S.aim) - 2, OPPONENT_Y - 5, 4, 2);
+  }
   drawPaddle(S.player, PLAYER_Y, PAL.cyan);
 
   if (S.mode === 'play' || S.mode === 'paused') {
@@ -363,3 +444,11 @@ function render() {
 // --- Start -------------------------------------------------------------------
 setMode('title');
 createLoop({ update, render }).start();
+
+// Zum Testen im Browser: __step(n) spult n Physikschritte (je 1/120 s) sofort vor.
+if (window.__state) {
+  window.__step = (n = 1) => {
+    for (let i = 0; i < n; i += 1) update(1 / 120);
+    render();
+  };
+}

@@ -84,3 +84,53 @@ export const RALLY_MAX = 1.8; // Obergrenze als Vielfaches des Grundtempos
 export function rallySpeed(speed, baseSpeed) {
   return Math.min(speed * RALLY_GAIN, baseSpeed * RALLY_MAX);
 }
+
+// --- Vorhersage des Auftreffpunkts --------------------------------------------
+// Wo kreuzt das Teilchen die waagerechte Linie lineY? Gerade Flugbahn ab (x, y) mit
+// Geschwindigkeit (vx, vy); an den Seitenwänden min und max wird sie gespiegelt.
+// maxBounces begrenzt, wie viele Banden eingerechnet werden: Danach wird die Bahn
+// gerade weitergedacht und das Ergebnis auf [min, max] begrenzt.
+// Liefert null, wenn das Teilchen die Linie nicht erreicht (fliegt weg oder waagerecht).
+export function predictImpactX({ x, y, vx, vy, lineY, min, max, maxBounces = Infinity }) {
+  let remaining = (lineY - y) / vy; // Flugzeit bis zur Linie
+  if (!(remaining > 0) || !Number.isFinite(remaining)) return null;
+  let px = Math.max(min, Math.min(max, x));
+  let pvx = vx;
+  for (let bounces = 0; pvx !== 0 && bounces < maxBounces; bounces += 1) {
+    const wall = pvx > 0 ? max : min;
+    const timeToWall = (wall - px) / pvx;
+    if (timeToWall >= remaining) break; // die Linie kommt vor der nächsten Wand
+    px = wall;
+    pvx = -pvx;
+    remaining -= timeToWall;
+  }
+  return Math.max(min, Math.min(max, px + pvx * remaining));
+}
+
+// Ziel (x-Wert der Schlägermitte), auf das ein Gegner zufährt.
+// seen: was er vor der Reaktionszeit beobachtet hat, { x, y, vx, vy, approaching, offset }, oder null.
+// Fliegt das Teilchen nach diesem Stand nicht auf ihn zu, ist das Ziel die Mitte (center).
+// Sonst die gesehene Position oder, wenn der Gegner vorausrechnet, der Auftreffpunkt auf lineY,
+// verschoben um seinen Irrtum bei diesem Schlag (seen.offset) und begrenzt auf [min, max].
+// correctionY: Hat das gesehene Teilchen diese Höhe passiert, schrumpft der Irrtum gleichmäßig,
+// bis er an der Linie null ist (Nachjustieren). Fehlt der Wert, bleibt der Irrtum bis zum Schluss.
+export function opponentTarget({ seen, predicts, maxBounces, lineY, min, max, center, correctionY = lineY }) {
+  if (!seen || !seen.approaching) return center;
+  if (!predicts) return seen.x;
+  const impact = predictImpactX({ ...seen, lineY, min, max, maxBounces });
+  if (impact === null) return seen.x;
+  // Anteil des Wegs von correctionY bis zur Linie, der noch vor dem Teilchen liegt: 1 davor, 0 an der Linie.
+  const span = correctionY - lineY;
+  const left = span === 0 ? 1 : Math.max(0, Math.min(1, (seen.y - lineY) / span));
+  return Math.max(min, Math.min(max, impact + (seen.offset || 0) * left));
+}
+
+// Irrtum der Vorhersage für einen Schlag, in Pixeln. Er ist ein Anteil (error, mit Vorzeichen)
+// der Strecke, die das Teilchen bis zur Linie lineY seitlich zurücklegt: |vx| mal Flugzeit.
+// Gerade Bälle werden also genau gesehen, steile Bälle über die Bande ungenau.
+// 0, wenn das Teilchen die Linie nicht erreicht.
+export function aimOffset({ y, vx, vy, lineY, error }) {
+  const time = (lineY - y) / vy;
+  if (!(time > 0) || !Number.isFinite(time)) return 0;
+  return error * Math.abs(vx) * time;
+}

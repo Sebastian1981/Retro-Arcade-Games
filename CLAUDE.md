@@ -35,7 +35,7 @@ Später Portfolio-Baustein auf der persönlichen Webseite. Eigener Flavor: Physi
 | Nr. | Spiel | Ordner | Stand |
 |---|---|---|---|
 | 1 | Gitterbrecher (Breakout-Prinzip) | `games/breakout` | veröffentlicht, auch auf dem Handy getestet; Levels 3–5 noch ungetestet |
-| 2 | Impulsduell (Pong-Prinzip) | `games/pong` | veröffentlicht; vom Entwickler abgenommen am 19.12.2026 (#13) |
+| 2 | Impulsduell (Pong-Prinzip) | `games/pong` | veröffentlicht; vom Entwickler abgenommen am 19.12.2026 (#13); Erweiterung „Drei Gegner“ auf `develop`, Abnahme offen |
 | 3 | Sinkflug (Lunar-Lander-Prinzip) | `games/lander` | veröffentlicht; vom Entwickler abgenommen am 19.12.2026 (#21) |
 | 4 | Trümmerfeld (Asteroids-Prinzip) | `games/asteroids` | veröffentlicht; vom Entwickler abgenommen am 19.12.2026 (#28) |
 | 5 | Kettenreaktion (Snake-Prinzip) | `games/snake` | veröffentlicht; vom Entwickler abgenommen am 19.12.2026 (#34) |
@@ -109,7 +109,7 @@ Vor jedem Commit an Rechenlogik lokal ausführen.
 Jedes Spiel ab Impulsduell legt mit `?debug` in der Adresse seinen Zustand unter `window.__state` ab
 (z. B. `games/pong/index.html?debug`). Browsertests lesen und setzen darüber gezielt Werte, etwa um
 eine gewonnene Runde zu prüfen, ohne sie spielen zu müssen. Ohne `?debug` ist nichts global sichtbar.
-Ab Sinkflug gibt es dazu `window.__step(n)`: Es spult n Physikschritte (je 1/120 s) sofort vor.
+Ab Sinkflug (und nachträglich in Impulsduell) gibt es dazu `window.__step(n)`: Es spult n Physikschritte (je 1/120 s) sofort vor.
 Browsertests nutzen das statt Wartezeiten, weil eine Vorschau im Hintergrund gedrosselt läuft und
 Zeitmessungen dann nicht stimmen.
 
