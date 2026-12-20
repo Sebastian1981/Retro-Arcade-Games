@@ -12,7 +12,7 @@
       margin: 0;
       min-height: 100dvh;
       display: flex;
-      padding: 16px 12px 0;
+      padding: 8px 12px 0;
       background: #000;
       color: #887ecb;
       font-family: "Courier New", ui-monospace, monospace;
@@ -45,22 +45,21 @@
       background: #9ae29b;
     }
     .screen {
-      padding: clamp(14px, 5vw, 30px);
+      padding: clamp(14px, 5vw, 24px);
       background: #887ecb;
       border-radius: 6px;
       container-type: inline-size;
     }
     .crt {
-      min-height: 14.5em;
       padding: 0.8em;
       background: #50459b;
       /* 40 Zeichen pro Zeile wie beim Vorbild: Schrift so groß, dass sie in die Bildschirmbreite passen */
-      font-size: min(16px, 3.8cqw);
-      line-height: 1.35;
+      font-size: min(13px, 3.8cqw);
+      line-height: 1.25;
     }
     .crt h1, .crt p { margin: 0; font-size: inherit; white-space: pre; }
     .crt h1 { text-align: center; }
-    .crt h1, .crt .sub { text-align: center; margin-bottom: 1.35em; }
+    .crt h1, .crt .sub { text-align: center; margin-bottom: 1.25em; }
     .cursor {
       display: inline-block;
       width: 0.6em;
@@ -112,7 +111,7 @@
     .key {
       flex: 1 1 0;
       min-width: 0;
-      height: clamp(15px, 4.2vw, 26px);
+      height: clamp(15px, 4.2vw, 24px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -132,14 +131,14 @@
       margin: 26px 0 0;
       padding: 0;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
       gap: 18px 12px;
     }
     .tape {
       display: block;
       max-width: 170px;
       margin: 0 auto;
-      padding: 6px 6px 0;
+      padding: 4px 4px 0;
       background: #000;
       border-radius: 5px;
       color: #000;
@@ -147,20 +146,21 @@
       box-shadow: 0 5px 0 #6d5412;
       transition: transform 0.12s;
     }
-    .tape:hover, .tape:focus-visible {
+    .tape.off { opacity: 0.45; box-shadow: none; cursor: default; }
+    a.tape:hover, a.tape:focus-visible {
       transform: translateY(-8px);
       outline: 3px solid #fff;
       outline-offset: 2px;
     }
     .label {
       display: block;
-      padding: 5px 4px 6px;
+      padding: 5px 2px 6px;
       background: var(--c);
       border-radius: 3px;
       text-align: center;
     }
-    .no { display: block; font-size: 10px; text-align: left; }
-    .name { display: block; font-size: 12px; padding: 2px 0 6px; }
+    .no { display: block; padding-left: 2px; font-size: 9px; text-align: left; }
+    .name { display: block; font-size: 10.5px; padding: 2px 0 6px; }
     .window {
       display: flex;
       justify-content: space-between;
@@ -194,11 +194,20 @@
         <div class="crt">
           <h1>**** Retro-Arcade-Games Basic V2 ****</h1>
           <p class="sub">64K RAM System  38911 Basic Bytes Free</p>
-          <p id="prompt">Ready.
-REM Fünf Minuten Pause. Mit Physik.
-
+          <p>Ready.
+Load
+Press Play on Tape
+Searching
+Found Turbolader
+Loading
 Ready.
-<span class="cursor"></span></p>
+Run
+Turbolader aktiv.
+Fünf Minuten Pause. Mit Physik.
+
+Ready.</p>
+          <p id="prompt"><span class="cursor"></span>
+ </p>
         </div>
       </div>
     </div>
@@ -212,6 +221,7 @@ Ready.
 
       <nav aria-label="Spiele">
         <ul class="tapes">
+          <li><span class="tape off" style="--c:#898989" title="Der Turbolader ist schon geladen"><span class="label"><span class="no">00 · geladen</span><span class="name">Turbolader</span><span class="window"><i></i><i></i></span></span><span class="foot"></span></span></li>
           <li><a class="tape" style="--c:#c9d487" href="games/breakout/index.html"><span class="label"><span class="no">01 · Seite A</span><span class="name">Gitterbrecher</span><span class="window"><i></i><i></i></span></span><span class="foot"></span></a></li>
           <li><a class="tape" style="--c:#6abfc6" href="games/pong/index.html"><span class="label"><span class="no">02 · Seite A</span><span class="name">Impulsduell</span><span class="window"><i></i><i></i></span></span><span class="foot"></span></a></li>
           <li><a class="tape" style="--c:#9ae29b" href="games/lander/index.html"><span class="label"><span class="no">03 · Seite A</span><span class="name">Sinkflug</span><span class="window"><i></i><i></i></span></span><span class="foot"></span></a></li>
@@ -250,10 +260,9 @@ Ready.
     // Der Bildschirm zeigt den Ladebefehl zur Kassette unter dem Zeiger (oder im Tastaturfokus).
     const prompt = document.getElementById('prompt');
     const idle = prompt.innerHTML;
-    const cursor = '<span class="cursor"></span>';
-    for (const tape of document.querySelectorAll('.tape')) {
+    for (const tape of document.querySelectorAll('a.tape')) {
       const name = tape.querySelector('.name').textContent;
-      const show = () => { prompt.innerHTML = `Ready.\nLoad "${name}"\n\nPress Play on Tape\n${cursor}`; };
+      const show = () => { prompt.innerHTML = `Load "${name}"\nPress Play on Tape`; };
       const reset = () => { prompt.innerHTML = idle; };
       tape.addEventListener('pointerenter', show);
       tape.addEventListener('focus', show);
