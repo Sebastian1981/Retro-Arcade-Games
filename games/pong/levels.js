@@ -27,18 +27,20 @@ export function levelParams(n) {
 // maxBounces: wie viele Banden die Vorhersage einrechnet (Stellschraube für die Stärke).
 // reactionFactor: Vielfaches der Reaktionszeit τ aus der Level-Tabelle.
 // aimError: größter Irrtum der Vorhersage, als Anteil der Strecke, die das Teilchen seitlich zurücklegt.
+// correctFrom: Ab diesem Anteil der Feldlänge vor seiner Linie schrumpft der Irrtum, bis er an der
+//   Linie null ist: Er sieht genauer, je näher das Teilchen kommt, und justiert nach. 0 = nie.
 // hint: ein Satz für den Startbildschirm.
 export const OPPONENTS = [
   {
     name: 'Verfolger', speedFactor: 1, reactionFactor: 1, predicts: false, maxBounces: 0, aimError: 0,
-    hint: 'Fährt dem Teilchen nach.',
+    correctFrom: 0, hint: 'Fährt dem Teilchen nach.',
   },
   {
     name: 'Sprinter', speedFactor: 1.5, reactionFactor: 2 / 3, predicts: false, maxBounces: 0, aimError: 0,
-    hint: 'Fährt dem Teilchen nach: schneller und wacher.',
+    correctFrom: 0, hint: 'Fährt dem Teilchen nach: schneller und wacher.',
   },
   {
-    name: 'Vorausdenker', speedFactor: 1, reactionFactor: 1, predicts: true, maxBounces: Infinity, aimError: 0.15,
-    hint: 'Schätzt, wo das Teilchen ankommt.',
+    name: 'Vorausdenker', speedFactor: 1, reactionFactor: 1, predicts: true, maxBounces: Infinity, aimError: 0.25,
+    correctFrom: 1 / 3, hint: 'Schätzt, wo das Teilchen ankommt.',
   },
 ];

@@ -112,12 +112,17 @@ export function predictImpactX({ x, y, vx, vy, lineY, min, max, maxBounces = Inf
 // Fliegt das Teilchen nach diesem Stand nicht auf ihn zu, ist das Ziel die Mitte (center).
 // Sonst die gesehene Position oder, wenn der Gegner vorausrechnet, der Auftreffpunkt auf lineY,
 // verschoben um seinen Irrtum bei diesem Schlag (seen.offset) und begrenzt auf [min, max].
-export function opponentTarget({ seen, predicts, maxBounces, lineY, min, max, center }) {
+// correctionY: Hat das gesehene Teilchen diese Höhe passiert, schrumpft der Irrtum gleichmäßig,
+// bis er an der Linie null ist (Nachjustieren). Fehlt der Wert, bleibt der Irrtum bis zum Schluss.
+export function opponentTarget({ seen, predicts, maxBounces, lineY, min, max, center, correctionY = lineY }) {
   if (!seen || !seen.approaching) return center;
   if (!predicts) return seen.x;
   const impact = predictImpactX({ ...seen, lineY, min, max, maxBounces });
   if (impact === null) return seen.x;
-  return Math.max(min, Math.min(max, impact + (seen.offset || 0)));
+  // Anteil des Wegs von correctionY bis zur Linie, der noch vor dem Teilchen liegt: 1 davor, 0 an der Linie.
+  const span = correctionY - lineY;
+  const left = span === 0 ? 1 : Math.max(0, Math.min(1, (seen.y - lineY) / span));
+  return Math.max(min, Math.min(max, impact + (seen.offset || 0) * left));
 }
 
 // Irrtum der Vorhersage für einen Schlag, in Pixeln. Er ist ein Anteil (error, mit Vorzeichen)

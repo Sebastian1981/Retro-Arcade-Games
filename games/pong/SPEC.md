@@ -266,3 +266,20 @@ wie viele der Gegner fängt (Level 1, bei Grundtempo / im schnellen Ballwechsel 
    Funktion `aimOffset` in `physics.js` mit Tests.
 
 Weiter offen für die Abnahme: ob die Abstufung sich jetzt richtig anfühlt.
+
+### Nachjustieren des Vorausdenkers
+Rückmeldung des Entwicklers am 20.12.2026: Der Vorausdenker spielt sich gut, bleibt aber stehen, auch wenn
+offensichtlich ist, dass er falsch steht. Ein Mensch würde nachrücken, sobald das Teilchen näher kommt.
+
+1. **Sein Irrtum schrumpft im letzten Drittel des Felds vor seiner Linie** gleichmäßig auf null
+   (`correctFrom: 1/3`). Er sieht also genauer, je näher das Teilchen kommt; die Marke wandert mit.
+   Auch das sieht er erst nach τ, und sein Tempo ist begrenzt: Große Irrtümer holt er nicht mehr auf.
+2. **Der Anfangsirrtum steigt dafür von 15 % auf 25 %**, weil das Nachjustieren ihn stärker macht.
+3. **Fangquote** (Level 1, Grundtempo / schneller Ballwechsel): 91 % / 62 %, vorher 76 % / 66 %.
+   Bei ruhigem Tempo fängt er jetzt mehr, weil er Zeit zum Korrigieren hat; Punkte gibt es vor allem
+   im schnellen Ballwechsel. Dieser Preis ist in jeder Variante mit Nachjustieren zu zahlen.
+4. **Verworfen:** ab der Feldmitte dem Teilchen nachfahren wie Verfolger und Sprinter (Vorschlag des
+   Entwicklers; 56 % / 39 %, weil er eine richtige Stelle wieder verlässt und der veralteten Position
+   hinterherläuft); Nachjustieren ab der Feldmitte mit 30 % (97 % / 70 %, bei ruhigem Tempo fast
+   unschlagbar); letztes Viertel mit 20 % (90 % / 61 %) und letztes Fünftel mit 20 % (83 % / 60 %),
+   bei denen das Nachrücken kaum zu sehen wäre.
