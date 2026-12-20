@@ -3,6 +3,7 @@
 **Status: umgesetzt und veröffentlicht.** Freigegeben am 19.12.2026. Vom Entwickler gespielt und abgenommen am 19.12.2026 (Issue #13), ohne Änderungswünsche.
 
 **Erweiterung „Drei Gegner“:** freigegeben am 20.12.2026 (#63), umgesetzt auf `develop` (#65, #67, #69).
+Nach dem ersten Spieltest wurden Sprinter und Vorausdenker neu abgestimmt, siehe „Abstimmung nach dem ersten Spieltest“.
 Die Abnahme durch den Entwickler steht aus. Siehe Abschnitt am Ende.
 
 Ein Duell gegen den Computer: Zwei Schläger spielen sich ein Teilchen zu. Wer es am Gegner
@@ -232,3 +233,36 @@ Im Browser mit `__state` und `__step` geprüft, Desktop- und Handy-Viewport (375
 
 Nicht beurteilt und Teil der Abnahme: ob die drei Gegner sich gut abgestuft spielen (Tempofaktor 1,5,
 Tempo und Zahl der Banden des Vorausdenkers) und ob die Marke gut zu sehen ist.
+
+### Abstimmung nach dem ersten Spieltest
+Rückmeldung des Entwicklers am 20.12.2026: Der Sprinter ist nicht spürbar stärker als der Verfolger und
+bewegt sich ruckartig; der Vorausdenker ist kaum zu schlagen. Die Tabelle „Die drei Gegner“ und die
+Entscheidungen 2 bis 4 oben gelten deshalb nicht mehr so, wie sie dort stehen.
+
+Nachgerechnet wurde mit rund 370 Schlägen je Gegner aus verschiedenen Positionen und Winkeln; gezählt wird,
+wie viele der Gegner fängt (Level 1, bei Grundtempo / im schnellen Ballwechsel mit 1,8-fachem Tempo):
+
+| Gegner | Fangquote | Befund |
+|---|---|---|
+| Verfolger | 55 % / 27 % | unverändert |
+| Sprinter alt (Tempo × 1,5) | 56 % / 31 % | Tempo ist nicht der Engpass, selbst × 3 bringt nichts |
+| Sprinter neu (Tempo × 1,5, τ × 2/3) | 78 % / 44 % | |
+| Vorausdenker alt (exakt) | 100 % / 90 % | |
+| Vorausdenker neu (Irrtum bis 15 %) | 76 % / 66 % | |
+
+1. **Sprinter: zusätzlich kürzere Reaktionszeit (τ × 2/3).** Wer einer veralteten Position nachfährt, verfehlt
+   jedes Teilchen, das sich seitlich schneller als etwa 67 px/s bewegt (τ = 300 ms, halbe Schlägerbreite 18 px),
+   egal wie schnell er fährt. Das HUD zeigt seine eigene Reaktionszeit. Verworfen: τ × 0,5 (fängt bei
+   Grundtempo alles) und τ × 0,8 (zu nah am Verfolger).
+2. **Vorausdenker: Irrtum pro Schlag.** Bei jedem Schlag des Spielers (und beim Aufschlag zu ihm) verschätzt er
+   sich einmal um einen zufälligen Anteil von höchstens 15 % der Strecke, die das Teilchen seitlich zurücklegt.
+   Gerade Bälle sieht er genau, steile Bälle über die Bande ungenau. Der Irrtum bleibt bis zum nächsten Schlag;
+   die Marke zeigt das verschätzte Ziel. Verworfen: ein Irrtum, der beim Näherkommen schrumpft (ändert die
+   Fangquote kaum, er hat genug Zeit zu korrigieren), keine Bande einrechnen (83 % / 63 %, wirkt eher dumm als
+   ungenau) und 20 % (69 % / 60 %, liegt bei Grundtempo unter dem Sprinter).
+3. **Damit ist Zufall im Gegner.** Das weicht von der ursprünglichen Spezifikation („ohne dass Zufall im Spiel
+   ist“) und von Entscheidung 4 der Erweiterung ab; der Entwickler hat es so entschieden.
+4. **Die Werte stehen als Daten in `levels.js`** (`reactionFactor`, `aimError`); der Irrtum selbst ist die reine
+   Funktion `aimOffset` in `physics.js` mit Tests.
+
+Weiter offen für die Abnahme: ob die Abstufung sich jetzt richtig anfühlt.

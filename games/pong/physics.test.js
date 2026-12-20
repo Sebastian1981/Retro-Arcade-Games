@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   normalize, paddleBounce, reflectWalls, recordSample, delayedValue, opponentStep, rallySpeed,
-  predictImpactX, opponentTarget, MAX_BOUNCE, MIN_VERTICAL,
+  predictImpactX, opponentTarget, aimOffset, MAX_BOUNCE, MIN_VERTICAL,
 } from './physics.js';
 import { LEVELS, OPPONENTS, levelParams } from './levels.js';
 
@@ -246,4 +246,32 @@ test('Gegner: Verfolger und Sprinter fahren nach, nur der Vorausdenker rechnet v
   assert.deepEqual(OPPONENTS.map((o) => o.name), ['Verfolger', 'Sprinter', 'Vorausdenker']);
   assert.deepEqual(OPPONENTS.map((o) => o.predicts), [false, false, true]);
   assert.deepEqual(OPPONENTS.map((o) => o.speedFactor), [1, 1.5, 1]);
+});
+
+test('Gegner: nur der Sprinter reagiert schneller, nur der Vorausdenker irrt sich', () => {
+  assert.ok(OPPONENTS[1].reactionFactor < 1);
+  assert.deepEqual([OPPONENTS[0].reactionFactor, OPPONENTS[2].reactionFactor], [1, 1]);
+  assert.deepEqual([OPPONENTS[0].aimError, OPPONENTS[1].aimError], [0, 0]);
+  assert.ok(OPPONENTS[2].aimError > 0);
+});
+
+test('opponentTarget: der Irrtum verschiebt nur das vorausgerechnete Ziel', () => {
+  const seen = { x: 50, y: 100, vx: 80, vy: -100, approaching: true, offset: 12 };
+  near(target({ seen, predicts: true }), 82); // 70 + 12
+  near(target({ seen }), 50); // ohne Vorhersage bleibt es die gesehene Position
+  near(target({ seen: { ...seen, offset: 500 }, predicts: true }), 100); // an der Wand begrenzt
+  near(target({ seen: { ...seen, offset: -500 }, predicts: true }), 0);
+});
+
+test('aimOffset: Anteil der seitlichen Strecke bis zur Linie', () => {
+  // 1 s Flugzeit, 80 seitlich: 15 % davon sind 12
+  near(aimOffset({ y: 100, vx: 80, vy: -100, lineY: 0, error: 0.15 }), 12);
+  near(aimOffset({ y: 100, vx: -80, vy: -100, lineY: 0, error: 0.15 }), 12); // Richtung von vx egal
+  near(aimOffset({ y: 100, vx: 80, vy: -100, lineY: 0, error: -0.15 }), -12);
+});
+
+test('aimOffset: gerade Bälle und wegfliegende Teilchen haben keinen Irrtum', () => {
+  near(aimOffset({ y: 100, vx: 0, vy: -100, lineY: 0, error: 0.15 }), 0);
+  near(aimOffset({ y: 100, vx: 80, vy: 100, lineY: 0, error: 0.15 }), 0);
+  near(aimOffset({ y: 100, vx: 80, vy: 0, lineY: 0, error: 0.15 }), 0);
 });
