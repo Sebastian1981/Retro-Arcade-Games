@@ -245,7 +245,7 @@ test('opponentTarget: mit Vorhersage der Auftreffpunkt samt Bande', () => {
 test('Gegner: Verfolger und Sprinter fahren nach, nur der Vorausdenker rechnet voraus', () => {
   assert.deepEqual(OPPONENTS.map((o) => o.name), ['Verfolger', 'Sprinter', 'Vorausdenker']);
   assert.deepEqual(OPPONENTS.map((o) => o.predicts), [false, false, true]);
-  assert.deepEqual(OPPONENTS.map((o) => o.speedFactor), [1, 1.5, 1]);
+  assert.deepEqual(OPPONENTS.map((o) => o.speedFactor), [1, 1.95, 1]);
 });
 
 test('Gegner: nur der Sprinter reagiert schneller, nur der Vorausdenker irrt sich', () => {

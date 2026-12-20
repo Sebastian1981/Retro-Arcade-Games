@@ -283,3 +283,9 @@ offensichtlich ist, dass er falsch steht. Ein Mensch würde nachrücken, sobald 
    hinterherläuft); Nachjustieren ab der Feldmitte mit 30 % (97 % / 70 %, bei ruhigem Tempo fast
    unschlagbar); letztes Viertel mit 20 % (90 % / 61 %) und letztes Fünftel mit 20 % (83 % / 60 %),
    bei denen das Nachrücken kaum zu sehen wäre.
+
+### Sprinter: Tempo × 1,95
+Wunsch des Entwicklers am 20.12.2026: Sprinter noch einmal 30 % schneller (1,5 × 1,3 = 1,95).
+Nachgerechnet ändert das die Fangquote nicht (Level 1 weiter 78 % / 44 %): Sein Engpass bleibt die
+Reaktionszeit, nicht das Tempo. Er bewegt sich schneller und ist früher zurück in der Mitte, fängt aber
+dieselben Bälle. Stärker würde er nur mit kürzerer Reaktionszeit (`reactionFactor`).
