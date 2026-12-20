@@ -48,18 +48,19 @@
       padding: clamp(14px, 5vw, 30px);
       background: #887ecb;
       border-radius: 6px;
+      container-type: inline-size;
     }
     .crt {
-      min-height: 11.5em;
+      min-height: 14.5em;
       padding: 0.8em;
       background: #50459b;
-      font-size: clamp(11px, 3.1vw, 16px);
+      /* 40 Zeichen pro Zeile wie beim Vorbild: Schrift so groß, dass sie in die Bildschirmbreite passen */
+      font-size: min(16px, 3.8cqw);
       line-height: 1.35;
     }
-    .crt h1, .crt p { margin: 0; font-size: inherit; }
+    .crt h1, .crt p { margin: 0; font-size: inherit; white-space: pre; }
     .crt h1 { text-align: center; }
-    .crt .sub { text-align: center; margin-bottom: 1.35em; }
-    #prompt { white-space: pre-wrap; }
+    .crt h1, .crt .sub { text-align: center; margin-bottom: 1.35em; }
     .cursor {
       display: inline-block;
       width: 0.6em;
@@ -191,9 +192,11 @@
     <div class="monitor">
       <div class="screen">
         <div class="crt">
-          <h1>**** Retro-Arcade-Games ****</h1>
-          <p class="sub">Fünf Minuten Pause. Mit Physik.</p>
-          <p id="prompt" aria-live="off">Kassette wählen.
+          <h1>**** Retro-Arcade-Games Basic V2 ****</h1>
+          <p class="sub">64K RAM System  38911 Basic Bytes Free</p>
+          <p id="prompt">Ready.
+REM Fünf Minuten Pause. Mit Physik.
+
 Ready.
 <span class="cursor"></span></p>
         </div>
@@ -250,7 +253,7 @@ Ready.
     const cursor = '<span class="cursor"></span>';
     for (const tape of document.querySelectorAll('.tape')) {
       const name = tape.querySelector('.name').textContent;
-      const show = () => { prompt.innerHTML = `Load "${name}"\nSuche ${name}\n${cursor}`; };
+      const show = () => { prompt.innerHTML = `Ready.\nLoad "${name}"\n\nPress Play on Tape\n${cursor}`; };
       const reset = () => { prompt.innerHTML = idle; };
       tape.addEventListener('pointerenter', show);
       tape.addEventListener('focus', show);
