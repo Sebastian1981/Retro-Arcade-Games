@@ -108,12 +108,24 @@ export function predictImpactX({ x, y, vx, vy, lineY, min, max, maxBounces = Inf
 }
 
 // Ziel (x-Wert der Schlägermitte), auf das ein Gegner zufährt.
-// seen: was er vor der Reaktionszeit beobachtet hat, { x, y, vx, vy, approaching }, oder null.
+// seen: was er vor der Reaktionszeit beobachtet hat, { x, y, vx, vy, approaching, offset }, oder null.
 // Fliegt das Teilchen nach diesem Stand nicht auf ihn zu, ist das Ziel die Mitte (center).
-// Sonst die gesehene Position oder, wenn der Gegner vorausrechnet, der Auftreffpunkt auf lineY.
+// Sonst die gesehene Position oder, wenn der Gegner vorausrechnet, der Auftreffpunkt auf lineY,
+// verschoben um seinen Irrtum bei diesem Schlag (seen.offset) und begrenzt auf [min, max].
 export function opponentTarget({ seen, predicts, maxBounces, lineY, min, max, center }) {
   if (!seen || !seen.approaching) return center;
   if (!predicts) return seen.x;
   const impact = predictImpactX({ ...seen, lineY, min, max, maxBounces });
-  return impact === null ? seen.x : impact;
+  if (impact === null) return seen.x;
+  return Math.max(min, Math.min(max, impact + (seen.offset || 0)));
+}
+
+// Irrtum der Vorhersage für einen Schlag, in Pixeln. Er ist ein Anteil (error, mit Vorzeichen)
+// der Strecke, die das Teilchen bis zur Linie lineY seitlich zurücklegt: |vx| mal Flugzeit.
+// Gerade Bälle werden also genau gesehen, steile Bälle über die Bande ungenau.
+// 0, wenn das Teilchen die Linie nicht erreicht.
+export function aimOffset({ y, vx, vy, lineY, error }) {
+  const time = (lineY - y) / vy;
+  if (!(time > 0) || !Number.isFinite(time)) return 0;
+  return error * Math.abs(vx) * time;
 }

@@ -4,7 +4,7 @@ import { createAudio } from '../../shared/audio.js';
 import { createHighscores } from '../../shared/highscores.js';
 import { PAL } from '../../shared/palette.js';
 import {
-  normalize, paddleBounce, reflectWalls, recordSample, delayedValue, opponentStep, opponentTarget, rallySpeed,
+  normalize, paddleBounce, reflectWalls, recordSample, delayedValue, opponentStep, opponentTarget, aimOffset, rallySpeed,
 } from './physics.js';
 import { levelParams, WIN_POINTS, OPPONENTS } from './levels.js';
 
@@ -59,6 +59,7 @@ const S = {
   level: 0, // fortlaufend ab 0
   opponentType: loadOpponentType(), // Index in OPPONENTS: welcher Gegner oben spielt
   aim: null, // x-Wert, an dem der Vorausdenker das Teilchen erwartet; null = keine Marke
+  aimOffset: 0, // sein Irrtum beim laufenden Schlag in px, einmal pro Schlag gewürfelt
   params: levelParams(0),
   score: 0, // Wertung für die Bestenliste
   points: { player: 0, opponent: 0 }, // Punktestand der laufenden Runde
@@ -112,6 +113,7 @@ function prepareServe(dir) {
   S.serveDir = dir;
   S.seen.length = 0; // neuer Ballwechsel: alte Beobachtungen gelten nicht mehr
   S.aim = null;
+  S.aimOffset = 0;
 }
 
 function serve() {
@@ -119,7 +121,21 @@ function serve() {
   const v = normalize(Math.sin(angle), S.serveDir * Math.cos(angle), S.ball.speed);
   S.ball.vx = v.vx;
   S.ball.vy = v.vy;
+  rollAimOffset();
   audio.beep(440, 0.05);
+}
+
+// Reaktionszeit des gewählten Gegners im laufenden Level.
+const reactionTime = () => S.params.reaction * OPPONENTS[S.opponentType].reactionFactor;
+
+// Würfelt den Irrtum des Gegners für den Schlag, der gerade begonnen hat. Er gilt, bis das
+// Teilchen wieder geschlagen wird; der Gegner sieht ihn wie alles andere erst nach τ.
+function rollAimOffset() {
+  const { aimError } = OPPONENTS[S.opponentType];
+  S.aimOffset = aimOffset({
+    y: S.ball.y, vx: S.ball.vx, vy: S.ball.vy, lineY: OPPONENT_Y + PADDLE_H,
+    error: (Math.random() * 2 - 1) * aimError,
+  });
 }
 
 // winner: 'player' oder 'opponent'. Der nächste Aufschlag geht zu dem, der den Punkt abgegeben hat.
@@ -172,10 +188,11 @@ function updateOpponent(dt) {
   const o = S.opponent;
   const ball = S.ball;
   const type = OPPONENTS[S.opponentType];
-  const { reaction, opponentSpeed } = S.params;
+  const { opponentSpeed } = S.params;
+  const reaction = reactionTime();
   if (S.serveTimer <= 0) {
     recordSample(S.seen, S.time, {
-      x: ball.x + BALL / 2, y: ball.y, vx: ball.vx, vy: ball.vy, approaching: ball.vy < 0,
+      x: ball.x + BALL / 2, y: ball.y, vx: ball.vx, vy: ball.vy, approaching: ball.vy < 0, offset: S.aimOffset,
     }, reaction);
   }
   const seen = delayedValue(S.seen, S.time, reaction);
@@ -244,6 +261,7 @@ function bounceOff(paddle, direction) {
   });
   ball.vx = v.vx;
   ball.vy = v.vy;
+  rollAimOffset();
 }
 
 function update(dt) {
@@ -382,7 +400,7 @@ function renderHud() {
   setText(el.level, 'level', `L${S.level + 1}  Du ${S.points.player} : ${S.points.opponent} ${name}`);
   // v: Betrag der Geschwindigkeit des Teilchens, τ: Reaktionszeit des Gegners
   const v = S.serveTimer > 0 || S.mode === 'title' ? 0 : Math.round(S.ball.speed);
-  setText(el.physics, 'physics', `v ${v} px/s  τ ${Math.round(S.params.reaction * 1000)} ms`);
+  setText(el.physics, 'physics', `v ${v} px/s  τ ${Math.round(reactionTime() * 1000)} ms`);
 }
 
 function drawPaddle(paddle, y, tip) {

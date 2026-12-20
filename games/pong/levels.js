@@ -20,17 +20,25 @@ export function levelParams(n) {
   return { speed: last.speed + extra, opponentSpeed: last.opponentSpeed + extra, reaction: last.reaction };
 }
 
-// Die wählbaren Gegner. Alle haben die Reaktionszeit τ des Levels und fahren zur Mitte zurück,
-// wenn das Teilchen von ihnen wegfliegt. Sie unterscheiden sich in zwei Punkten:
+// Die wählbaren Gegner. Alle sehen das Teilchen mit Verzögerung und fahren zur Mitte zurück,
+// wenn es von ihnen wegfliegt. Sie unterscheiden sich in diesen Punkten:
 // speedFactor: Vielfaches des Höchsttempos aus der Level-Tabelle.
 // predicts: false = fährt der gesehenen Position nach, true = fährt zum berechneten Auftreffpunkt.
 // maxBounces: wie viele Banden die Vorhersage einrechnet (Stellschraube für die Stärke).
+// reactionFactor: Vielfaches der Reaktionszeit τ aus der Level-Tabelle.
+// aimError: größter Irrtum der Vorhersage, als Anteil der Strecke, die das Teilchen seitlich zurücklegt.
 // hint: ein Satz für den Startbildschirm.
 export const OPPONENTS = [
-  { name: 'Verfolger', speedFactor: 1, predicts: false, maxBounces: 0, hint: 'Fährt dem Teilchen nach.' },
-  { name: 'Sprinter', speedFactor: 1.5, predicts: false, maxBounces: 0, hint: 'Fährt dem Teilchen nach, aber schneller.' },
   {
-    name: 'Vorausdenker', speedFactor: 1, predicts: true, maxBounces: Infinity,
-    hint: 'Rechnet aus, wo das Teilchen ankommt.',
+    name: 'Verfolger', speedFactor: 1, reactionFactor: 1, predicts: false, maxBounces: 0, aimError: 0,
+    hint: 'Fährt dem Teilchen nach.',
+  },
+  {
+    name: 'Sprinter', speedFactor: 1.5, reactionFactor: 2 / 3, predicts: false, maxBounces: 0, aimError: 0,
+    hint: 'Fährt dem Teilchen nach: schneller und wacher.',
+  },
+  {
+    name: 'Vorausdenker', speedFactor: 1, reactionFactor: 1, predicts: true, maxBounces: Infinity, aimError: 0.15,
+    hint: 'Schätzt, wo das Teilchen ankommt.',
   },
 ];
