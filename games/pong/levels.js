@@ -36,7 +36,7 @@ export const OPPONENTS = [
     correctFrom: 0, hint: 'Fährt dem Teilchen nach.',
   },
   {
-    name: 'Sprinter', speedFactor: 1.95, reactionFactor: 2 / 3, predicts: false, maxBounces: 0, aimError: 0,
+    name: 'Sprinter', speedFactor: 1.95, reactionFactor: 0.6, predicts: false, maxBounces: 0, aimError: 0,
     correctFrom: 0, hint: 'Fährt dem Teilchen nach: schneller und wacher.',
   },
   {
