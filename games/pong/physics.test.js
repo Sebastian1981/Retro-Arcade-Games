@@ -253,6 +253,7 @@ test('Gegner: nur der Sprinter reagiert schneller, nur der Vorausdenker irrt sic
   assert.deepEqual([OPPONENTS[0].reactionFactor, OPPONENTS[2].reactionFactor], [1, 1]);
   assert.deepEqual([OPPONENTS[0].aimError, OPPONENTS[1].aimError], [0, 0]);
   assert.ok(OPPONENTS[2].aimError > 0);
+  assert.ok(OPPONENTS[2].correctFrom > 0 && OPPONENTS[2].correctFrom < 1);
 });
 
 test('opponentTarget: der Irrtum verschiebt nur das vorausgerechnete Ziel', () => {
@@ -261,6 +262,18 @@ test('opponentTarget: der Irrtum verschiebt nur das vorausgerechnete Ziel', () =
   near(target({ seen }), 50); // ohne Vorhersage bleibt es die gesehene Position
   near(target({ seen: { ...seen, offset: 500 }, predicts: true }), 100); // an der Wand begrenzt
   near(target({ seen: { ...seen, offset: -500 }, predicts: true }), 0);
+});
+
+test('opponentTarget: ab correctionY schrumpft der Irrtum bis zur Linie auf null', () => {
+  // Gerader Flug nach oben bei x = 50, Irrtum 20, Nachjustieren ab y = 40 (Linie bei 0).
+  const at = (y) => target({
+    seen: { x: 50, y, vx: 0, vy: -100, approaching: true, offset: 20 }, predicts: true, correctionY: 40,
+  });
+  near(at(100), 70); // noch weit weg: voller Irrtum
+  near(at(40), 70); // genau an der Grenze: noch voll
+  near(at(20), 60); // halber Weg: halber Irrtum
+  near(at(4), 52);
+  near(at(0.001), 50, 0.01); // kurz vor der Linie: fast genau
 });
 
 test('aimOffset: Anteil der seitlichen Strecke bis zur Linie', () => {

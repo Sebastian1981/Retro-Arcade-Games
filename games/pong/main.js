@@ -199,6 +199,7 @@ function updateOpponent(dt) {
   const targetCenter = opponentTarget({
     seen, predicts: type.predicts, maxBounces: type.maxBounces,
     lineY: OPPONENT_Y + PADDLE_H, min: BALL / 2, max: W - BALL / 2, center: W / 2,
+    correctionY: OPPONENT_Y + PADDLE_H + (PLAYER_Y - OPPONENT_Y - PADDLE_H) * type.correctFrom,
   });
   S.aim = type.predicts && seen && seen.approaching ? targetCenter : null;
   const before = o.x;
