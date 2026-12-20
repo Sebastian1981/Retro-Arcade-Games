@@ -3,56 +3,283 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#50459b">
+  <meta name="theme-color" content="#000000">
   <title>Retro-Arcade-Games</title>
   <style>
+    /* Farben nur aus der 16-Farben-Palette (shared/palette.js). */
     * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100dvh;
       display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      background: #50459b;
+      padding: 8px 12px 0;
+      background: #000;
       color: #887ecb;
       font-family: "Courier New", ui-monospace, monospace;
       font-weight: bold;
       text-transform: uppercase;
     }
-    main {
-      width: min(100%, 520px);
-      padding: 28px 24px;
-      background: #000;
+    .scene {
+      width: min(100%, 760px);
+      margin: auto auto 0;
+      display: flex;
+      flex-direction: column;
     }
-    h1 { margin: 0 0 6px; color: #c9d487; font-size: 26px; }
-    p { margin: 0 0 22px; font-size: 14px; }
-    ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-    a, .soon {
+
+    /* Monitor */
+    .monitor {
+      width: min(100%, 540px);
+      margin: 0 auto;
+      padding: 16px 16px 30px;
+      background: #626262;
+      border-radius: 12px 12px 4px 4px;
+      position: relative;
+    }
+    .monitor::after { /* Betriebslämpchen */
+      content: "";
+      position: absolute;
+      right: 20px;
+      bottom: 11px;
+      width: 8px;
+      height: 8px;
+      background: #9ae29b;
+    }
+    .screen {
+      padding: clamp(14px, 5vw, 24px);
+      background: #887ecb;
+      border-radius: 6px;
+      container-type: inline-size;
+    }
+    .crt {
+      padding: 0.8em;
+      background: #50459b;
+      /* 40 Zeichen pro Zeile wie beim Vorbild: Schrift so groß, dass sie in die Bildschirmbreite passen */
+      font-size: min(13px, 3.8cqw);
+      line-height: 1.25;
+    }
+    .crt h1, .crt p { margin: 0; font-size: inherit; white-space: pre; }
+    .crt h1 { text-align: center; }
+    .crt h1, .crt .sub { text-align: center; margin-bottom: 1.25em; }
+    .cursor {
+      display: inline-block;
+      width: 0.6em;
+      height: 1em;
+      vertical-align: text-bottom;
+      background: #887ecb;
+      animation: blink 1s steps(1) infinite;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .cursor { animation: none; } }
+    .stand {
+      width: 180px;
+      max-width: 50%;
+      height: 14px;
+      margin: 0 auto;
+      background: #626262;
+      border-bottom: 4px solid #000;
+    }
+
+    /* Schreibtisch mit Rechner und Kassetten */
+    .desk {
+      padding: 0 clamp(8px, 3vw, 28px) 28px;
+      background: #a1683c;
+      border-top: 6px solid #6d5412;
+    }
+    .computer {
+      width: min(100%, 600px);
+      margin: -4px auto 0;
+      padding: 10px 14px 14px;
+      background: #adadad;
+      border-bottom: 10px solid #898989;
+      border-radius: 6px 6px 14px 14px;
+    }
+    .badge {
       display: flex;
       justify-content: space-between;
-      gap: 12px;
-      padding: 12px 14px;
-      font-size: 15px;
-      text-decoration: none;
+      align-items: center;
+      margin-bottom: 8px;
+      color: #626262;
+      font-size: 11px;
+      letter-spacing: 1px;
     }
-    a { color: #000; background: #887ecb; }
-    a:hover, a:focus-visible { background: #fff; outline: none; }
-    .soon { color: #626262; border: 2px dashed #626262; }
-    small { font-size: 12px; }
+    .led { width: 14px; height: 5px; background: #9f4e44; }
+    .keyboard { display: flex; gap: 14px; }
+    .keys { flex: 1; min-width: 0; }
+    .fkeys { width: 11%; }
+    .row { display: flex; gap: 3px; margin-bottom: 3px; }
+    .row:last-child { margin-bottom: 0; justify-content: center; }
+    .key {
+      flex: 1 1 0;
+      min-width: 0;
+      height: clamp(15px, 4.2vw, 24px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      text-transform: none;
+      background: #6d5412;
+      color: #fff;
+      font-size: clamp(6px, 1.7vw, 11px);
+      border-bottom: 2px solid #000;
+    }
+    .key.word { font-size: clamp(5px, 1.35vw, 9px); }
+    .fkeys .key { background: #898989; }
+
+    /* Kassetten */
+    .tapes {
+      list-style: none;
+      margin: 74px 0 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+      gap: 66px 12px;
+    }
+    .tape {
+      display: block;
+      position: relative;
+      max-width: 170px;
+      margin: 0 auto;
+      padding: 4px 4px 0;
+      background: #000;
+      border-radius: 5px;
+      color: #000;
+      text-decoration: none;
+      box-shadow: 0 5px 0 #6d5412;
+      transition: transform 0.12s;
+    }
+    .icon { /* Vorschaubild über der Kassette */
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 10px);
+      width: 64px;
+      height: 40px;
+      margin-left: -32px;
+      background: #000;
+      border: 3px solid #000;
+      shape-rendering: crispEdges;
+    }
+    .tape.off { opacity: 0.45; box-shadow: none; cursor: default; }
+    a.tape:hover, a.tape:focus-visible {
+      transform: translateY(-8px);
+      outline: 3px solid #fff;
+      outline-offset: 2px;
+    }
+    .label {
+      display: block;
+      padding: 5px 2px 6px;
+      background: var(--c);
+      border-radius: 3px;
+      text-align: center;
+    }
+    .no { display: block; padding-left: 2px; font-size: 9px; text-align: left; }
+    .name { display: block; font-size: 10.5px; padding: 2px 0 6px; }
+    .window {
+      display: flex;
+      justify-content: space-between;
+      width: 74%;
+      margin: 0 auto;
+      padding: 4px 8px;
+      background: #626262;
+      border-radius: 10px;
+    }
+    .window i {
+      width: 16px;
+      height: 16px;
+      background: #000;
+      border: 4px solid #fff;
+      border-radius: 50%;
+    }
+    .foot {
+      display: block;
+      width: 62%;
+      height: 12px;
+      margin: 6px auto 0;
+      background: #626262;
+      border-radius: 4px 4px 0 0;
+    }
   </style>
 </head>
 <body>
-  <main>
-    <h1>Retro-Arcade-Games</h1>
-    <p>Fünf Minuten Pause. Mit Physik.</p>
-    <ul>
-      <li><a href="games/breakout/index.html"><span>Gitterbrecher</span><small>Spielen →</small></a></li>
-      <li><a href="games/pong/index.html"><span>Impulsduell</span><small>Spielen →</small></a></li>
-      <li><a href="games/lander/index.html"><span>Sinkflug</span><small>Spielen →</small></a></li>
-      <li><a href="games/asteroids/index.html"><span>Trümmerfeld</span><small>Spielen →</small></a></li>
-      <li><a href="games/snake/index.html"><span>Kettenreaktion</span><small>Spielen →</small></a></li>
-    </ul>
+  <main class="scene">
+    <div class="monitor">
+      <div class="screen">
+        <div class="crt">
+          <h1>**** Retro-Arcade-Games Basic V2 ****</h1>
+          <p class="sub">64K RAM System  38911 Basic Bytes Free</p>
+          <p>Ready.
+Load
+Press Play on Tape
+Searching
+Found Turbolader
+Loading
+Ready.
+Run
+Turbolader aktiv.
+
+Ready.</p>
+          <p id="prompt"><span class="cursor"></span>
+ </p>
+        </div>
+      </div>
+    </div>
+    <div class="stand"></div>
+
+    <div class="desk">
+      <div class="computer" aria-hidden="true">
+        <div class="badge"><span>Heimcomputer 64</span><span class="led"></span></div>
+        <div class="keyboard"><div class="keys"></div><div class="fkeys"></div></div>
+      </div>
+
+      <nav aria-label="Spiele">
+        <ul class="tapes">
+          <li><span class="tape off" style="--c:#898989" title="Der Turbolader ist schon geladen"><svg class="icon" viewBox="0 0 32 20" aria-hidden="true"><polygon points="18,1 10,11 15,11 13,19 22,8 17,8" fill="#c9d487"/></svg><span class="label"><span class="no">00 · geladen</span><span class="name">Turbolader</span><span class="window"><i></i><i></i></span></span><span class="foot"></span></span></li>
+          <li><a class="tape" style="--c:#c9d487" href="games/breakout/index.html"><svg class="icon" viewBox="0 0 32 20" aria-hidden="true"><rect x="2" y="2" width="6" height="2" fill="#9f4e44"/><rect x="9" y="2" width="6" height="2" fill="#9f4e44"/><rect x="16" y="2" width="6" height="2" fill="#9f4e44"/><rect x="23" y="2" width="6" height="2" fill="#9f4e44"/><rect x="2" y="5" width="6" height="2" fill="#c9d487"/><rect x="9" y="5" width="6" height="2" fill="#c9d487"/><rect x="16" y="5" width="6" height="2" fill="#c9d487"/><rect x="23" y="5" width="6" height="2" fill="#c9d487"/><rect x="2" y="8" width="6" height="2" fill="#5cab5e"/><rect x="9" y="8" width="6" height="2" fill="#5cab5e"/><rect x="16" y="8" width="6" height="2" fill="#5cab5e"/><rect x="23" y="8" width="6" height="2" fill="#5cab5e"/><rect x="17" y="12" width="2" height="2" fill="#fff"/><rect x="12" y="17" width="9" height="2" fill="#887ecb"/></svg><span class="label"><span class="no">01 · Seite A</span><span class="name">Gitterbrecher</span><span class="window"><i></i><i></i></span></span><span class="foot"></span></a></li>
+          <li><a class="tape" style="--c:#6abfc6" href="games/pong/index.html"><svg class="icon" viewBox="0 0 32 20" aria-hidden="true"><path d="M16 1v18" stroke="#626262" stroke-dasharray="2 2"/><rect x="2" y="4" width="2" height="7" fill="#6abfc6"/><rect x="28" y="10" width="2" height="7" fill="#cb7e75"/><rect x="20" y="7" width="2" height="2" fill="#fff"/></svg><span class="label"><span class="no">02 · Seite A</span><span class="name">Impulsduell</span><span class="window"><i></i><i></i></span></span><span class="foot"></span></a></li>
+          <li><a class="tape" style="--c:#9ae29b" href="games/lander/index.html"><svg class="icon" viewBox="0 0 32 20" aria-hidden="true"><polyline points="0,18 6,18 9,14 14,17 19,17 24,12 28,16 32,16" fill="none" stroke="#898989"/><path d="M14 17h5" stroke="#9ae29b"/><rect x="14" y="4" width="5" height="4" fill="#adadad"/><path d="M14 8l-1 2M19 8l1 2" stroke="#adadad"/><polygon points="15,8 18,8 16.5,12" fill="#c9d487"/></svg><span class="label"><span class="no">03 · Seite A</span><span class="name">Sinkflug</span><span class="window"><i></i><i></i></span></span><span class="foot"></span></a></li>
+          <li><a class="tape" style="--c:#cb7e75" href="games/asteroids/index.html"><svg class="icon" viewBox="0 0 32 20" aria-hidden="true"><polygon points="16,6 19,14 16,12 13,14" fill="none" stroke="#fff"/><polygon points="3,3 8,2 10,6 7,9 3,8" fill="none" stroke="#adadad"/><polygon points="23,11 28,10 30,14 27,18 23,16" fill="none" stroke="#adadad"/><rect x="15.5" y="2" width="1" height="1" fill="#c9d487"/></svg><span class="label"><span class="no">04 · Seite A</span><span class="name">Trümmerfeld</span><span class="window"><i></i><i></i></span></span><span class="foot"></span></a></li>
+          <li><a class="tape" style="--c:#adadad" href="games/snake/index.html"><svg class="icon" viewBox="0 0 32 20" aria-hidden="true"><polyline points="4,15 14,15 14,7 22,7" fill="none" stroke="#5cab5e" stroke-width="2" stroke-dasharray="2 .5"/><rect x="21" y="6" width="2" height="2" fill="#9ae29b"/><rect x="27" y="6" width="2" height="2" fill="#c9d487"/></svg><span class="label"><span class="no">05 · Seite A</span><span class="name">Kettenreaktion</span><span class="window"><i></i><i></i></span></span><span class="foot"></span></a></li>
+        </ul>
+      </nav>
+    </div>
   </main>
+
+  <script>
+    // Tastatur: deutsche Belegung, "Name:Breite" für breitere Tasten. Nur Zierde, ohne Funktion.
+    const rows = [
+      'ESC:1.4 1 2 3 4 5 6 7 8 9 0 ß DEL:1.6',
+      'TAB:1.7 Q W E R T Z U I O P Ü +:1.3',
+      'CTRL:2 A S D F G H J K L Ö Ä RETURN:2.4',
+      'SHIFT:2.5 Y X C V B N M , . - SHIFT:2.5',
+      'ALT:1.6 :9 ALTGR:1.6',
+    ];
+    const addRow = (parent, keys) => {
+      const row = document.createElement('div');
+      row.className = 'row';
+      for (const entry of keys.split(' ')) {
+        const [label, width = '1'] = entry.split(':');
+        const key = document.createElement('span');
+        key.className = label.length > 1 ? 'key word' : 'key';
+        key.style.flexGrow = width;
+        key.textContent = label;
+        row.append(key);
+      }
+      parent.append(row);
+    };
+    for (const keys of rows) addRow(document.querySelector('.keys'), keys);
+    for (const f of ['F1', 'F3', 'F5', 'F7', 'F9']) addRow(document.querySelector('.fkeys'), f);
+
+    // Der Bildschirm zeigt den Ladebefehl zur Kassette unter dem Zeiger (oder im Tastaturfokus).
+    const prompt = document.getElementById('prompt');
+    const idle = prompt.innerHTML;
+    for (const tape of document.querySelectorAll('a.tape')) {
+      const name = tape.querySelector('.name').textContent;
+      const show = () => { prompt.innerHTML = `Load "${name}"\nPress Play on Tape`; };
+      const reset = () => { prompt.innerHTML = idle; };
+      tape.addEventListener('pointerenter', show);
+      tape.addEventListener('focus', show);
+      tape.addEventListener('pointerleave', reset);
+      tape.addEventListener('blur', reset);
+    }
+  </script>
 </body>
 </html>
