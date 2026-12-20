@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   normalize, paddleBounce, reflectWalls, recordSample, delayedValue, opponentStep, rallySpeed,
-  predictImpactX, MAX_BOUNCE, MIN_VERTICAL,
+  predictImpactX, opponentTarget, MAX_BOUNCE, MIN_VERTICAL,
 } from './physics.js';
-import { LEVELS, levelParams } from './levels.js';
+import { LEVELS, OPPONENTS, levelParams } from './levels.js';
 
 const near = (actual, expected, eps = 1e-9) =>
   assert.ok(Math.abs(actual - expected) < eps, `${actual} sollte ${expected} sein`);
@@ -219,4 +219,31 @@ test('predictImpactX: null, wenn das Teilchen die Linie nicht erreicht', () => {
 
 test('predictImpactX: funktioniert auch für eine Linie unterhalb (vy > 0)', () => {
   near(predict({ y: 0, vy: 100, lineY: 100, vx: 80 }), 70);
+});
+
+// --- Zielwahl der Gegner -------------------------------------------------------
+const target = (overrides = {}) => opponentTarget({
+  seen: { x: 50, y: 100, vx: 80, vy: -100, approaching: true },
+  predicts: false, maxBounces: Infinity, lineY: 0, min: 0, max: 100, center: 50, ...overrides,
+});
+
+test('opponentTarget: ohne Beobachtung oder bei wegfliegendem Teilchen die Mitte', () => {
+  near(target({ seen: null }), 50);
+  near(target({ seen: { x: 10, y: 100, vx: 0, vy: 100, approaching: false } }), 50);
+  near(target({ seen: { x: 10, y: 100, vx: 0, vy: 100, approaching: false }, predicts: true }), 50);
+});
+
+test('opponentTarget: ohne Vorhersage die gesehene Position', () => {
+  near(target({ seen: { x: 20, y: 100, vx: 80, vy: -100, approaching: true } }), 20);
+});
+
+test('opponentTarget: mit Vorhersage der Auftreffpunkt samt Bande', () => {
+  near(target({ predicts: true }), 70);
+  near(target({ predicts: true, maxBounces: 0 }), 100);
+});
+
+test('Gegner: Verfolger und Sprinter fahren nach, nur der Vorausdenker rechnet voraus', () => {
+  assert.deepEqual(OPPONENTS.map((o) => o.name), ['Verfolger', 'Sprinter', 'Vorausdenker']);
+  assert.deepEqual(OPPONENTS.map((o) => o.predicts), [false, false, true]);
+  assert.deepEqual(OPPONENTS.map((o) => o.speedFactor), [1, 1.5, 1]);
 });

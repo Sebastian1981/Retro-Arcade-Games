@@ -19,3 +19,14 @@ export function levelParams(n) {
   const extra = (n - LEVELS.length + 1) * 10;
   return { speed: last.speed + extra, opponentSpeed: last.opponentSpeed + extra, reaction: last.reaction };
 }
+
+// Die wählbaren Gegner. Alle haben die Reaktionszeit τ des Levels und fahren zur Mitte zurück,
+// wenn das Teilchen von ihnen wegfliegt. Sie unterscheiden sich in zwei Punkten:
+// speedFactor: Vielfaches des Höchsttempos aus der Level-Tabelle.
+// predicts: false = fährt der gesehenen Position nach, true = fährt zum berechneten Auftreffpunkt.
+// maxBounces: wie viele Banden die Vorhersage einrechnet (Stellschraube für die Stärke).
+export const OPPONENTS = [
+  { name: 'Verfolger', speedFactor: 1, predicts: false, maxBounces: 0 },
+  { name: 'Sprinter', speedFactor: 1.5, predicts: false, maxBounces: 0 },
+  { name: 'Vorausdenker', speedFactor: 1, predicts: true, maxBounces: Infinity },
+];
