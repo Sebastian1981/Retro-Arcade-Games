@@ -2,8 +2,8 @@
 
 **Status: umgesetzt und veröffentlicht.** Freigegeben am 19.12.2026. Vom Entwickler gespielt und abgenommen am 19.12.2026 (Issue #13), ohne Änderungswünsche.
 
-**Erweiterung „Drei Gegner“: Entwurf, noch nicht freigegeben.** Siehe Abschnitt am Ende. Freigegeben ist sie,
-wenn ihr Pull-Request gemergt ist; erst danach wird Code geschrieben.
+**Erweiterung „Drei Gegner“:** freigegeben am 20.12.2026 (#63), umgesetzt auf `develop` (#65, #67, #69).
+Die Abnahme durch den Entwickler steht aus. Siehe Abschnitt am Ende.
 
 Ein Duell gegen den Computer: Zwei Schläger spielen sich ein Teilchen zu. Wer es am Gegner
 vorbeibringt, bekommt den Punkt. Der Ordnername `pong` bezeichnet das Genre, Name und Grafik sind eigene.
@@ -111,7 +111,7 @@ Nicht in der freigegebenen Spezifikation enthalten, unterwegs entschieden:
    Die Breite bleibt 36 px, damit das Spiel nicht leichter wird. Beide Schläger wachsen zur Feldmitte
    hin (je 3 px), die Außenkanten bleiben. 8 statt rechnerisch 7,5, weil nur ganze Pixel gehen.
 
-## Erweiterung: drei Gegner (Entwurf)
+## Erweiterung: drei Gegner
 Anlass: Wer etwas Übung hat, besiegt den Gegner dauernd. Statt ihn nur über die Levels schneller zu machen,
 wählt der Spieler vor dem Start einen von drei Gegnern, die unterschiedlich „denken“.
 
@@ -196,12 +196,39 @@ Startwerte, die nur beim Spielen beurteilt werden können: Tempofaktor 1,5 des S
 Banden des Vorausdenkers, Sichtbarkeit der Marke.
 
 ### Abnahmekriterien
-- [ ] Auf dem Startbildschirm lassen sich drei Gegner wählen: Tasten 1–3, Maus, Touch.
-- [ ] Die Wahl bleibt nach dem Neuladen erhalten.
-- [ ] Verfolger verhält sich wie der bisherige Gegner (gleiche Werte, gleiche Tests).
-- [ ] Sprinter fährt mit dem 1,5-fachen Höchsttempo des Levels.
-- [ ] Vorausdenker fährt zum berechneten Auftreffpunkt, Banden eingerechnet, und reagiert erst nach τ.
-- [ ] Die Marke des Vorausdenkers zeigt sein Ziel; bei den anderen Gegnern gibt es keine.
-- [ ] Das HUD zeigt den Namen des Gegners.
-- [ ] Jeder Gegner hat seine eigene Bestenliste; vorhandene Einträge stehen bei Gegner 1.
-- [ ] `node --test` grün, Browsertest im Desktop- und Handy-Viewport ohne Konsolenfehler.
+- [x] Auf dem Startbildschirm lassen sich drei Gegner wählen: Tasten 1–3, Maus, Touch.
+- [x] Die Wahl bleibt nach dem Neuladen erhalten.
+- [x] Verfolger verhält sich wie der bisherige Gegner (gleiche Werte, gleiche Tests).
+- [x] Sprinter fährt mit dem 1,5-fachen Höchsttempo des Levels.
+- [x] Vorausdenker fährt zum berechneten Auftreffpunkt, Banden eingerechnet, und reagiert erst nach τ.
+- [x] Die Marke des Vorausdenkers zeigt sein Ziel; bei den anderen Gegnern gibt es keine.
+- [x] Das HUD zeigt den Namen des Gegners.
+- [x] Jeder Gegner hat seine eigene Bestenliste; vorhandene Einträge stehen bei Gegner 1.
+- [x] `node --test` grün, Browsertest im Desktop- und Handy-Viewport ohne Konsolenfehler.
+
+### Entscheidungen während der Umsetzung
+Nicht in der freigegebenen Erweiterung enthalten, unterwegs entschieden:
+
+1. **Die Zielwahl ist eine reine Funktion** (`opponentTarget` in `physics.js`) statt einer Verzweigung in
+   `main.js`. So ist sie ohne Browser testbar.
+2. **`window.__step(n)` gibt es jetzt auch in Impulsduell** (mit `?debug`), wie ab Sinkflug. Damit lässt sich
+   derselbe Ball gegen alle drei Gegner prüfen, ohne auf die Zeit zu warten.
+3. **HUD-Zeile gekürzt:** `L1  Du 0 : 0 Vorausdenker` statt `Level 1  Du 0 : 0`, sonst passt der Name nicht.
+4. **Knöpfe untereinander** statt nebeneinander, weil drei Namen in der Feldbreite zu klein würden.
+5. **Der Satz „Dein Schläger unten. Der Gegner reagiert mit Verzögerung.“ entfällt** auf dem Startbildschirm,
+   damit eine volle Bestenliste Platz hat. Stattdessen steht dort ein Satz zum gewählten Gegner.
+6. **Die Marke des Vorausdenkers** ist ein gelber Strich (4 × 2 px) knapp über seinem Schläger.
+7. **Bei der Vorhersage zählt die Vorderkante des Schlägers** als Linie, und gerechnet wird mit der Mitte
+   des Teilchens zwischen den Wänden.
+
+### Prüfung der Abnahmekriterien
+Im Browser mit `__state` und `__step` geprüft, Desktop- und Handy-Viewport (375 × 812):
+
+- Derselbe steile Ball (113 px/s seitlich, Level 1) gegen alle drei: Der Verfolger fährt höchstens 90 px/s und
+  verfehlt. Der Sprinter fährt bis 135 px/s und verfehlt wegen der Reaktionszeit trotzdem. Der Vorausdenker
+  fängt ihn mit 90 px/s; seine Marke erscheint 38 Schritte (0,3 s) nach dem Schlag.
+- Wahl per Taste, Klick und Touch; sie bleibt nach dem Neuladen erhalten.
+- Ein Spielende gegen den Vorausdenker trägt nur in dessen Liste ein; die Liste des Verfolgers bleibt.
+
+Nicht beurteilt und Teil der Abnahme: ob die drei Gegner sich gut abgestuft spielen (Tempofaktor 1,5,
+Tempo und Zahl der Banden des Vorausdenkers) und ob die Marke gut zu sehen ist.
