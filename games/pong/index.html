@@ -6,6 +6,25 @@
   <meta name="theme-color" content="#50459b">
   <title>Impulsduell</title>
   <link rel="stylesheet" href="../../shared/arcade.css">
+  <style>
+    /* Wahl des Gegners auf dem Startbildschirm. Das Overlay selbst lässt Zeiger durch, die Knöpfe nicht. */
+    #overlay .choices { display: flex; flex-direction: column; gap: 1.5cqw; margin: 1cqw 0 2cqw; pointer-events: auto; }
+    #overlay .choices button {
+      min-width: 52cqw;
+      padding: 1.5cqw 3cqw;
+      background: #000;
+      color: #887ecb;
+      border: 0.6cqw solid #887ecb;
+      font: inherit;
+      font-size: 3.8cqw;
+      text-transform: inherit;
+      cursor: pointer;
+    }
+    #overlay .choices button.sel { background: #887ecb; color: #000; }
+    #overlay .choices button:focus-visible { outline: 0.6cqw solid #fff; }
+    #overlay .hint-line { font-size: 3.3cqw; color: #c9d487; margin-bottom: 3cqw; }
+    #overlay .choices + .hint-line ~ .small { margin-top: 3cqw; }
+  </style>
 </head>
 <body>
   <div id="frame">

@@ -37,14 +37,27 @@ const el = {
 
 const input = createInput(canvas, W);
 const audio = createAudio();
-const scores = createHighscores('rag.pong.scores');
+// Eine Bestenliste je Gegner. Der Verfolger behält den alten Schlüssel, damit vorhandene Einträge gelten.
+const scoreLists = ['rag.pong.scores', 'rag.pong.scores.2', 'rag.pong.scores.3'].map((key) => createHighscores(key));
+const scores = () => scoreLists[S.opponentType];
+
+// Die zuletzt gewählte Nummer des Gegners (1–3) bleibt über das Neuladen hinaus gemerkt.
+const OPPONENT_KEY = 'rag.pong.opponent';
+function loadOpponentType() {
+  try {
+    const n = Number(localStorage.getItem(OPPONENT_KEY));
+    return Number.isInteger(n) && n >= 1 && n <= OPPONENTS.length ? n - 1 : 0;
+  } catch {
+    return 0;
+  }
+}
 
 // --- Zustand -----------------------------------------------------------------
 const centered = () => ({ x: (W - PADDLE_W) / 2, v: 0 });
 const S = {
   mode: 'title', // title | play | paused | roundwon | gameover
   level: 0, // fortlaufend ab 0
-  opponentType: 0, // Index in OPPONENTS: welcher Gegner oben spielt
+  opponentType: loadOpponentType(), // Index in OPPONENTS: welcher Gegner oben spielt
   aim: null, // x-Wert, an dem der Vorausdenker das Teilchen erwartet; null = keine Marke
   params: levelParams(0),
   score: 0, // Wertung für die Bestenliste
@@ -63,6 +76,16 @@ const S = {
 if (new URLSearchParams(location.search).has('debug')) window.__state = S;
 
 // --- Ablauf: Spiel, Runde, Aufschlag ------------------------------------------
+// Wählt den Gegner (Index in OPPONENTS). Nur auf dem Startbildschirm möglich.
+function chooseOpponent(index) {
+  if (S.mode !== 'title' || !OPPONENTS[index]) return;
+  S.opponentType = index;
+  try {
+    localStorage.setItem(OPPONENT_KEY, String(index + 1));
+  } catch { /* nicht speicherbar */ }
+  renderOverlay();
+}
+
 function newGame() {
   S.score = 0;
   S.rank = 0;
@@ -120,7 +143,7 @@ function scorePoint(winner) {
     [523, 659, 784, 1047].forEach((f, i) => audio.beep(f, 0.09, { delay: 0.2 + i * 0.09 }));
     setMode('roundwon');
   } else {
-    S.rank = scores.add(S.score);
+    S.rank = scores().add(S.score);
     S.timer = 0.8; // kurze Sperre, damit ein Tastendruck aus dem Spiel nicht sofort neu startet
     setMode('gameover');
   }
@@ -230,9 +253,15 @@ function update(dt) {
   }
   const action = input.takeAction();
   const pause = input.takePause();
+  const presses = input.takePresses(); // immer abholen, damit sich nichts aus dem Spiel aufstaut
 
   switch (S.mode) {
     case 'title':
+      // Tasten 1–3 wählen den Gegner.
+      for (const code of presses) {
+        const digit = /^(?:Digit|Numpad)([1-9])$/.exec(code);
+        if (digit) chooseOpponent(Number(digit[1]) - 1);
+      }
       if (action) newGame();
       break;
     case 'play':
@@ -255,7 +284,7 @@ function update(dt) {
       break;
     case 'gameover':
       S.timer -= dt;
-      if (action && S.timer <= 0) newGame();
+      if (action && S.timer <= 0) setMode('title'); // zurück zur Auswahl des Gegners
       break;
   }
 }
@@ -271,24 +300,37 @@ document.addEventListener('visibilitychange', () => {
 });
 el.pause.addEventListener('click', () => { input.pressPause(); el.pause.blur(); });
 el.mute.addEventListener('click', () => { input.pressMute(); el.mute.blur(); });
+// Knöpfe zur Wahl des Gegners auf dem Startbildschirm. Sie werden mit dem Overlay neu
+// erzeugt, deshalb hört das Overlay selbst zu.
+el.overlay.addEventListener('click', (e) => {
+  const button = e.target.closest('button[data-opponent]');
+  if (button) chooseOpponent(Number(button.dataset.opponent));
+});
 
 // --- Darstellung -------------------------------------------------------------
 const pad = (n, len) => String(n).padStart(len, '0');
 
 function scoreTable() {
-  const list = scores.load();
+  const list = scores().load();
   if (!list.length) return '';
   const rows = list.map((s, i) => {
     const mark = S.mode === 'gameover' && S.rank === i + 1 ? ' class="new"' : '';
     return `<li${mark}>${i + 1}. ${pad(s, 6)}</li>`;
   });
-  return `<p class="small">Bestenliste</p><ol>${rows.join('')}</ol>`;
+  return `<p class="small">Bestenliste ${OPPONENTS[S.opponentType].name}</p><ol>${rows.join('')}</ol>`;
 }
 
 function renderButtons() {
   el.pause.textContent = S.mode === 'paused' ? 'Weiter' : 'Pause';
   el.pause.disabled = !['play', 'paused'].includes(S.mode);
   el.mute.textContent = audio.muted ? 'Ton: aus' : 'Ton: an';
+}
+
+function opponentButtons() {
+  return OPPONENTS.map((o, i) => {
+    const sel = i === S.opponentType;
+    return `<button type="button" data-opponent="${i}" aria-pressed="${sel}"${sel ? ' class="sel"' : ''}>${i + 1} ${o.name}</button>`;
+  }).join('');
 }
 
 function renderOverlay() {
@@ -298,7 +340,9 @@ function renderOverlay() {
     case 'title':
       o.className = 'dim';
       o.innerHTML = `<h1>Impuls&shy;duell</h1>
-        <p>Dein Schläger unten. Der Gegner reagiert mit Verzögerung.</p>
+        <p class="small">Gegner wählen (1–3)</p>
+        <div class="choices">${opponentButtons()}</div>
+        <p class="hint-line">${OPPONENTS[S.opponentType].hint}</p>
         <p class="blink">Leertaste oder Tippen</p>
         <p class="small">← → oder ziehen: Schläger<br>P: Pause &nbsp; M: Ton</p>
         ${scoreTable()}`;
@@ -333,8 +377,9 @@ function setText(node, key, text) {
 
 function renderHud() {
   setText(el.score, 'score', `Punkte ${pad(S.score, 6)}`);
-  setText(el.best, 'best', `Rekord ${pad(Math.max(scores.best(), S.score), 6)}`);
-  setText(el.level, 'level', `Level ${S.level + 1}  Du ${S.points.player} : ${S.points.opponent}`);
+  setText(el.best, 'best', `Rekord ${pad(Math.max(scores().best(), S.score), 6)}`);
+  const name = OPPONENTS[S.opponentType].name;
+  setText(el.level, 'level', `L${S.level + 1}  Du ${S.points.player} : ${S.points.opponent} ${name}`);
   // v: Betrag der Geschwindigkeit des Teilchens, τ: Reaktionszeit des Gegners
   const v = S.serveTimer > 0 || S.mode === 'title' ? 0 : Math.round(S.ball.speed);
   setText(el.physics, 'physics', `v ${v} px/s  τ ${Math.round(S.params.reaction * 1000)} ms`);

@@ -25,8 +25,12 @@ export function levelParams(n) {
 // speedFactor: Vielfaches des Höchsttempos aus der Level-Tabelle.
 // predicts: false = fährt der gesehenen Position nach, true = fährt zum berechneten Auftreffpunkt.
 // maxBounces: wie viele Banden die Vorhersage einrechnet (Stellschraube für die Stärke).
+// hint: ein Satz für den Startbildschirm.
 export const OPPONENTS = [
-  { name: 'Verfolger', speedFactor: 1, predicts: false, maxBounces: 0 },
-  { name: 'Sprinter', speedFactor: 1.5, predicts: false, maxBounces: 0 },
-  { name: 'Vorausdenker', speedFactor: 1, predicts: true, maxBounces: Infinity },
+  { name: 'Verfolger', speedFactor: 1, predicts: false, maxBounces: 0, hint: 'Fährt dem Teilchen nach.' },
+  { name: 'Sprinter', speedFactor: 1.5, predicts: false, maxBounces: 0, hint: 'Fährt dem Teilchen nach, aber schneller.' },
+  {
+    name: 'Vorausdenker', speedFactor: 1, predicts: true, maxBounces: Infinity,
+    hint: 'Rechnet aus, wo das Teilchen ankommt.',
+  },
 ];
