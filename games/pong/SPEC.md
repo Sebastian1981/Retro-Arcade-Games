@@ -289,3 +289,19 @@ Wunsch des Entwicklers am 20.12.2026: Sprinter noch einmal 30 % schneller (1,5 �
 Nachgerechnet ändert das die Fangquote nicht (Level 1 weiter 78 % / 44 %): Sein Engpass bleibt die
 Reaktionszeit, nicht das Tempo. Er bewegt sich schneller und ist früher zurück in der Mitte, fängt aber
 dieselben Bälle. Stärker würde er nur mit kürzerer Reaktionszeit (`reactionFactor`).
+
+### Sprinter: Reaktionszeit × 0,6
+Am 20.12.2026 vom Entwickler gewünscht, damit der Sprinter tatsächlich schwerer wird: Reaktionszeit 60 % der
+Level-Zeit statt zwei Drittel (Level 1: 180 ms statt 200 ms). Gerechnet mit Tempo × 1,95, Level 1 bei
+Grundtempo / 1,4-fachem / 1,8-fachem Tempo:
+
+| Reaktionszeit | Fangquote |
+|---|---|
+| × 0,67 (vorher) | 78 % / 55 % / 44 % |
+| × 0,62 | 83 % / 61 % / 50 % |
+| × 0,58 | 94 % / 66 % / 50 % |
+| × 0,55 | 100 % / 66 % / 55 % |
+
+Zwischen 0,62 und 0,55 kippt es schnell, deshalb 0,6 und nicht weniger. In den höheren Levels fängt er bei
+Grundtempo ohnehin alles (Level 3: 94 % schon mit 0,67), weil die Reaktionszeit dort von sich aus kürzer ist;
+schlagbar bleibt er im schnellen Ballwechsel (51 bis 66 %).
