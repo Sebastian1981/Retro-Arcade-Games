@@ -106,3 +106,14 @@ export function predictImpactX({ x, y, vx, vy, lineY, min, max, maxBounces = Inf
   }
   return Math.max(min, Math.min(max, px + pvx * remaining));
 }
+
+// Ziel (x-Wert der Schlägermitte), auf das ein Gegner zufährt.
+// seen: was er vor der Reaktionszeit beobachtet hat, { x, y, vx, vy, approaching }, oder null.
+// Fliegt das Teilchen nach diesem Stand nicht auf ihn zu, ist das Ziel die Mitte (center).
+// Sonst die gesehene Position oder, wenn der Gegner vorausrechnet, der Auftreffpunkt auf lineY.
+export function opponentTarget({ seen, predicts, maxBounces, lineY, min, max, center }) {
+  if (!seen || !seen.approaching) return center;
+  if (!predicts) return seen.x;
+  const impact = predictImpactX({ ...seen, lineY, min, max, maxBounces });
+  return impact === null ? seen.x : impact;
+}

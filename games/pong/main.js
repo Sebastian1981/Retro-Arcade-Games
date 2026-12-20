@@ -4,9 +4,9 @@ import { createAudio } from '../../shared/audio.js';
 import { createHighscores } from '../../shared/highscores.js';
 import { PAL } from '../../shared/palette.js';
 import {
-  normalize, paddleBounce, reflectWalls, recordSample, delayedValue, opponentStep, rallySpeed,
+  normalize, paddleBounce, reflectWalls, recordSample, delayedValue, opponentStep, opponentTarget, rallySpeed,
 } from './physics.js';
-import { levelParams, WIN_POINTS } from './levels.js';
+import { levelParams, WIN_POINTS, OPPONENTS } from './levels.js';
 
 // --- Konstanten (logische Pixel) ---------------------------------------------
 const W = 240;
@@ -44,6 +44,8 @@ const centered = () => ({ x: (W - PADDLE_W) / 2, v: 0 });
 const S = {
   mode: 'title', // title | play | paused | roundwon | gameover
   level: 0, // fortlaufend ab 0
+  opponentType: 0, // Index in OPPONENTS: welcher Gegner oben spielt
+  aim: null, // x-Wert, an dem der Vorausdenker das Teilchen erwartet; null = keine Marke
   params: levelParams(0),
   score: 0, // Wertung für die Bestenliste
   points: { player: 0, opponent: 0 }, // Punktestand der laufenden Runde
@@ -53,7 +55,7 @@ const S = {
   serveTimer: 0,
   serveDir: DOWN,
   time: 0, // Spielzeit in s, Zeitstempel für die Beobachtungen des Gegners
-  seen: [], // Verlauf dessen, was der Gegner beobachtet: { t, value: { x, approaching } }
+  seen: [], // Verlauf dessen, was der Gegner beobachtet: { t, value: { x, y, vx, vy, approaching } }
   timer: 0,
   rank: 0, // Platz in der Bestenliste nach Spielende, 0 = nicht dabei
 };
@@ -86,6 +88,7 @@ function prepareServe(dir) {
   S.serveTimer = SERVE_DELAY;
   S.serveDir = dir;
   S.seen.length = 0; // neuer Ballwechsel: alte Beobachtungen gelten nicht mehr
+  S.aim = null;
 }
 
 function serve() {
@@ -138,21 +141,30 @@ function updatePlayer(dt) {
   p.v = p.v * 0.85 + ((p.x - before) / dt) * 0.15;
 }
 
-// Der Gegner beobachtet in jedem Schritt, wo das Teilchen ist und ob es auf ihn zufliegt.
+// Der Gegner beobachtet in jedem Schritt, wo das Teilchen ist und wohin es fliegt.
 // Er handelt aber nach dem Stand von vor τ Sekunden: Fliegt es (nach diesem alten
-// Stand) auf ihn zu, fährt er zur alten Position, sonst zurück zur Mitte.
+// Stand) auf ihn zu, fährt er zu seinem Ziel, sonst zurück zur Mitte. Das Ziel hängt
+// vom gewählten Gegner ab: die alte Position oder der daraus berechnete Auftreffpunkt.
 function updateOpponent(dt) {
   const o = S.opponent;
   const ball = S.ball;
+  const type = OPPONENTS[S.opponentType];
   const { reaction, opponentSpeed } = S.params;
   if (S.serveTimer <= 0) {
-    recordSample(S.seen, S.time, { x: ball.x + BALL / 2, approaching: ball.vy < 0 }, reaction);
+    recordSample(S.seen, S.time, {
+      x: ball.x + BALL / 2, y: ball.y, vx: ball.vx, vy: ball.vy, approaching: ball.vy < 0,
+    }, reaction);
   }
   const seen = delayedValue(S.seen, S.time, reaction);
-  const targetCenter = seen && seen.approaching ? seen.x : W / 2;
+  const targetCenter = opponentTarget({
+    seen, predicts: type.predicts, maxBounces: type.maxBounces,
+    lineY: OPPONENT_Y + PADDLE_H, min: BALL / 2, max: W - BALL / 2, center: W / 2,
+  });
+  S.aim = type.predicts && seen && seen.approaching ? targetCenter : null;
   const before = o.x;
   o.x = opponentStep({
-    x: o.x, targetX: targetCenter - PADDLE_W / 2, maxSpeed: opponentSpeed, dt, min: 0, max: W - PADDLE_W,
+    x: o.x, targetX: targetCenter - PADDLE_W / 2, maxSpeed: opponentSpeed * type.speedFactor, dt,
+    min: 0, max: W - PADDLE_W,
   });
   o.v = o.v * 0.85 + ((o.x - before) / dt) * 0.15;
 }
@@ -350,6 +362,11 @@ function render() {
   for (let x = 2; x < W; x += 8) ctx.fillRect(x, midY, 4, 1);
 
   drawPaddle(S.opponent, OPPONENT_Y, PAL.lightred);
+  // Marke des Vorausdenkers: Hier erwartet er das Teilchen.
+  if (S.aim !== null && (S.mode === 'play' || S.mode === 'paused')) {
+    ctx.fillStyle = PAL.yellow;
+    ctx.fillRect(Math.round(S.aim) - 2, OPPONENT_Y - 5, 4, 2);
+  }
   drawPaddle(S.player, PLAYER_Y, PAL.cyan);
 
   if (S.mode === 'play' || S.mode === 'paused') {
@@ -363,3 +380,11 @@ function render() {
 // --- Start -------------------------------------------------------------------
 setMode('title');
 createLoop({ update, render }).start();
+
+// Zum Testen im Browser: __step(n) spult n Physikschritte (je 1/120 s) sofort vor.
+if (window.__state) {
+  window.__step = (n = 1) => {
+    for (let i = 0; i < n; i += 1) update(1 / 120);
+    render();
+  };
+}
