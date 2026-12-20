@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   normalize, paddleBounce, reflectWalls, recordSample, delayedValue, opponentStep, rallySpeed,
-  MAX_BOUNCE, MIN_VERTICAL,
+  predictImpactX, MAX_BOUNCE, MIN_VERTICAL,
 } from './physics.js';
 import { LEVELS, levelParams } from './levels.js';
 
@@ -160,4 +160,63 @@ test('levels: jedes Level ist schwerer als das vorige', () => {
     assert.ok(LEVELS[i].opponentSpeed > LEVELS[i - 1].opponentSpeed);
     assert.ok(LEVELS[i].reaction < LEVELS[i - 1].reaction);
   }
+});
+
+// --- Vorhersage des Auftreffpunkts --------------------------------------------
+// Feld von x = 0 bis 100, das Teilchen fliegt nach oben (vy < 0) zur Linie y = 0.
+const predict = (overrides = {}) => predictImpactX({
+  x: 50, y: 100, vx: 0, vy: -100, lineY: 0, min: 0, max: 100, ...overrides,
+});
+
+test('predictImpactX: gerader Flug ohne Bande', () => {
+  near(predict(), 50);
+  near(predict({ vx: 30 }), 80); // 1 s Flugzeit, 30 nach rechts
+  near(predict({ vx: -30 }), 20);
+});
+
+test('predictImpactX: eine Bande wird gespiegelt', () => {
+  // 80 nach rechts in 1 s: nach 50 an der Wand, die restlichen 30 zurück
+  near(predict({ vx: 80 }), 70);
+  near(predict({ vx: -80 }), 30);
+});
+
+test('predictImpactX: mehrere Banden', () => {
+  // 230 nach rechts: 50 bis zur rechten Wand, 100 bis zur linken, 80 wieder nach rechts
+  near(predict({ vx: 230 }), 80);
+});
+
+test('predictImpactX: stimmt mit der schrittweisen Simulation überein', () => {
+  let x = 37;
+  let y = 100;
+  let vx = 173;
+  const vy = -61;
+  const expected = predictImpactX({ x, y, vx, vy, lineY: 0, min: 0, max: 100 });
+  const dt = 1 / 12000;
+  while (y > 0) {
+    x += vx * dt;
+    y += vy * dt;
+    const wall = reflectWalls(x, vx, 0, 100);
+    x = wall.x;
+    vx = wall.vx;
+  }
+  near(x, expected, 0.1);
+});
+
+test('predictImpactX: begrenzte Zahl der Banden denkt die Bahn danach gerade weiter', () => {
+  // Ohne Bande gerechnet läge der Punkt bei 50 + 230 = 280, begrenzt auf die Wand.
+  near(predict({ vx: 230, maxBounces: 0 }), 100);
+  // Mit einer Bande: 50 bis zur rechten Wand, dann 180 nach links, begrenzt auf die linke Wand.
+  near(predict({ vx: 230, maxBounces: 1 }), 0);
+  // Reicht die erlaubte Zahl aus, ändert die Grenze nichts.
+  near(predict({ vx: 80, maxBounces: 1 }), 70);
+});
+
+test('predictImpactX: null, wenn das Teilchen die Linie nicht erreicht', () => {
+  assert.equal(predict({ vy: 100 }), null); // fliegt weg
+  assert.equal(predict({ vy: 0 }), null); // fliegt waagerecht
+  assert.equal(predict({ y: -5 }), null); // ist schon vorbei
+});
+
+test('predictImpactX: funktioniert auch für eine Linie unterhalb (vy > 0)', () => {
+  near(predict({ y: 0, vy: 100, lineY: 100, vx: 80 }), 70);
 });
