@@ -2,6 +2,9 @@
 
 **Status: umgesetzt und veröffentlicht.** Freigegeben am 19.12.2026. Vom Entwickler gespielt und abgenommen am 19.12.2026 (Issue #13), ohne Änderungswünsche.
 
+**Erweiterung „Drei Gegner“: Entwurf, noch nicht freigegeben.** Siehe Abschnitt am Ende. Freigegeben ist sie,
+wenn ihr Pull-Request gemergt ist; erst danach wird Code geschrieben.
+
 Ein Duell gegen den Computer: Zwei Schläger spielen sich ein Teilchen zu. Wer es am Gegner
 vorbeibringt, bekommt den Punkt. Der Ordnername `pong` bezeichnet das Genre, Name und Grafik sind eigene.
 
@@ -107,3 +110,98 @@ Nicht in der freigegebenen Spezifikation enthalten, unterwegs entschieden:
 7. **Schläger 8 statt 5 px dick** (nach der Abnahme). Auf dem Handy verdeckte der Finger den Schläger.
    Die Breite bleibt 36 px, damit das Spiel nicht leichter wird. Beide Schläger wachsen zur Feldmitte
    hin (je 3 px), die Außenkanten bleiben. 8 statt rechnerisch 7,5, weil nur ganze Pixel gehen.
+
+## Erweiterung: drei Gegner (Entwurf)
+Anlass: Wer etwas Übung hat, besiegt den Gegner dauernd. Statt ihn nur über die Levels schneller zu machen,
+wählt der Spieler vor dem Start einen von drei Gegnern, die unterschiedlich „denken“.
+
+### Ausgangslage
+Der bisherige Gegner hat drei Handicaps:
+
+1. **Höchsttempo:** in Level 1 sind es 90 px/s. Ein steil geschlagenes Teilchen bewegt sich seitlich mit bis
+   zu 113 px/s (130 px/s bei 60°), im schnellen Ballwechsel mit bis zu 203 px/s.
+2. **Reaktionszeit τ:** Er sieht das Teilchen dort, wo es vor τ war. Bei 113 px/s seitlich und τ = 300 ms
+   hinkt er 34 px hinterher; sein Schläger reicht 18 px von der Mitte aus.
+3. **Keine Vorhersage:** Er fährt der gesehenen Position nach, nicht zum Auftreffpunkt.
+
+Wegen Punkt 2 verfehlt selbst ein beliebig schneller Gegner steile Bälle, solange er nur hinterherfährt.
+
+### Die drei Gegner
+| Nr. | Name | Ziel, auf das er zufährt | Höchsttempo | Schlagbar durch |
+|---|---|---|---|---|
+| 1 | Verfolger | gesehene Position des Teilchens (wie bisher) | wie in der Level-Tabelle | steile Winkel, schon bei mäßigem Tempo |
+| 2 | Sprinter | gesehene Position des Teilchens (wie bisher) | 1,5 × Level-Tabelle | steile Winkel, aber erst im schnellen Ballwechsel |
+| 3 | Vorausdenker | berechneter Auftreffpunkt auf seiner Linie | wie in der Level-Tabelle | Tempo: Er erfährt die neue Flugbahn erst nach τ und schafft den Weg dann nicht mehr |
+
+Für alle drei gilt unverändert: Reaktionszeit τ aus der Level-Tabelle; fliegt das Teilchen (nach dem gesehenen
+Stand) von ihm weg, fährt er zur Mitte zurück; kein Zufall.
+
+**Vorhersage des Vorausdenkers:** Aus dem gesehenen Stand (Position und Geschwindigkeit von vor τ) rechnet er
+die gerade Flugbahn bis zu seiner Linie aus. Die Seitenwände werden eingerechnet: Die Bahn wird an den Wänden
+gespiegelt, bis sie die Linie erreicht. Er rechnet nur mit dem, was er sieht; den Tempozuwachs und den Schlag
+des Spielers kennt er erst τ später.
+
+**Stellschraube:** Die Zahl der Banden, die er vorausrechnet, ist ein Parameter. Startwert: alle. Ist er beim
+Spielen zu stark, wird sie begrenzt (z. B. auf eine); ein Ball über mehr Banden täuscht ihn dann, weil er die
+Bahn nach der letzten berechneten Bande gerade weiterdenkt.
+
+**Sichtbare Physik:** Beim Vorausdenker zeigt eine kleine Marke auf seiner Linie den Punkt, an dem er das
+Teilchen erwartet. Nach einem Schlag des Spielers springt sie erst nach τ.
+
+### Auswahl und Ablauf
+- Der Startbildschirm zeigt die drei Gegner als Knöpfe. Auswahl mit den Tasten 1–3, Klick oder Antippen;
+  gestartet wird wie bisher.
+- Die letzte Wahl wird gemerkt (`rag.pong.opponent`). Ohne gemerkte Wahl ist Gegner 1 vorgewählt.
+- Levels, Punkte bis zum Rundengewinn, Aufschlag und Wertung bleiben wie bisher und gelten je Gegner.
+- Das HUD zeigt den Namen des Gegners. Nach Spielende führt der Weg zurück zum Startbildschirm mit Auswahl.
+
+### Technik
+- `physics.js` bekommt eine reine Funktion für den Auftreffpunkt (Position, Geschwindigkeit, Linie, Wände,
+  Höchstzahl Banden → x-Wert), mit Tests in `physics.test.js`: gerader Flug, eine Bande, mehrere Banden,
+  Begrenzung der Banden, Teilchen fliegt weg.
+- Die Gegner stehen als Daten in `levels.js` (Name, Tempofaktor, Vorhersage ja/nein, Höchstzahl Banden).
+  `main.js` verzweigt nur an einer Stelle: bei der Wahl des Ziels.
+- Die Beobachtungen des Gegners enthalten zusätzlich die Höhe und die Geschwindigkeit des Teilchens.
+- Bestenliste je Gegner: Gegner 1 behält `rag.pong.scores` (vorhandene Einträge bleiben gültig),
+  Gegner 2 und 3 bekommen `rag.pong.scores.2` und `rag.pong.scores.3`.
+- Mit `?debug` steht der gewählte Gegner in `window.__state`.
+
+### Plan
+Ein Ticket und ein Pull-Request pro Schritt, nach `develop`:
+
+1. **Vorhersage:** Funktion für den Auftreffpunkt in `physics.js`, mit Tests.
+2. **Gegner als Daten:** drei Gegner in `levels.js`, Zielwahl und Tempofaktor in `main.js`, Marke des Vorausdenkers.
+3. **Auswahl:** Knöpfe auf dem Startbildschirm, Tasten 1–3, gemerkte Wahl, Name im HUD, Bestenliste je Gegner.
+4. **Abschluss:** Abnahmekriterien prüfen, diese Spezifikation und die Doku auf Stand bringen.
+
+### Entscheidungen
+Jeweils mit der verworfenen Alternative:
+
+1. **Drei wählbare Gegner statt nur stärkerer Levels.** Verworfen: Level-Werte anheben; das ändert das Tempo,
+   aber nicht die Schwäche gegen steile Winkel.
+2. **Sprinter mit 1,5-fachem Tempo und sonst gleicher Logik** (Vorschlag des Entwicklers). Verworfen: kürzere
+   Reaktionszeit; die steigt schon über die Levels.
+3. **Vorausdenker mit normalem Tempo.** Verworfen: zusätzlich 1,5-faches Tempo; in Level 1 ist das Teilchen
+   bis zu vier Sekunden unterwegs, mit Vorhersage käme er dann praktisch überall hin.
+4. **Schwäche des Vorausdenkers über die Zahl der Banden, nicht über Zufall.** Verworfen: zufälliger
+   Rechenfehler; die Spezifikation verlangt einen Gegner ohne Zufall.
+5. **Auswahl auf dem Startbildschirm.** Verworfen: Gegner wechselt automatisch mit dem Level; dann könnte
+   man nicht gezielt gegen einen üben.
+6. **Bestenliste je Gegner.** Verworfen: eine gemeinsame Liste (die höchsten Punkte holt man gegen den
+   leichtesten) und ein Punktefaktor je Gegner (ein weiterer Wert zum Abstimmen).
+7. **Namen:** Verfolger, Sprinter, Vorausdenker. Verworfen: „Gegner 1–3“ (sagt nichts über das Verhalten).
+
+### Offen bis zur Abnahme
+Startwerte, die nur beim Spielen beurteilt werden können: Tempofaktor 1,5 des Sprinters, Tempo und Zahl der
+Banden des Vorausdenkers, Sichtbarkeit der Marke.
+
+### Abnahmekriterien
+- [ ] Auf dem Startbildschirm lassen sich drei Gegner wählen: Tasten 1–3, Maus, Touch.
+- [ ] Die Wahl bleibt nach dem Neuladen erhalten.
+- [ ] Verfolger verhält sich wie der bisherige Gegner (gleiche Werte, gleiche Tests).
+- [ ] Sprinter fährt mit dem 1,5-fachen Höchsttempo des Levels.
+- [ ] Vorausdenker fährt zum berechneten Auftreffpunkt, Banden eingerechnet, und reagiert erst nach τ.
+- [ ] Die Marke des Vorausdenkers zeigt sein Ziel; bei den anderen Gegnern gibt es keine.
+- [ ] Das HUD zeigt den Namen des Gegners.
+- [ ] Jeder Gegner hat seine eigene Bestenliste; vorhandene Einträge stehen bei Gegner 1.
+- [ ] `node --test` grün, Browsertest im Desktop- und Handy-Viewport ohne Konsolenfehler.
