@@ -3,56 +3,235 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#50459b">
+  <meta name="theme-color" content="#000000">
   <title>Retro-Arcade-Games</title>
   <style>
+    /* Farben nur aus der 16-Farben-Palette (shared/palette.js). */
     * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100dvh;
       display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      background: #50459b;
+      padding: 16px 12px 0;
+      background: #000;
       color: #887ecb;
       font-family: "Courier New", ui-monospace, monospace;
       font-weight: bold;
       text-transform: uppercase;
     }
-    main {
-      width: min(100%, 520px);
-      padding: 28px 24px;
-      background: #000;
+    .scene {
+      width: min(100%, 760px);
+      margin: auto auto 0;
+      display: flex;
+      flex-direction: column;
     }
-    h1 { margin: 0 0 6px; color: #c9d487; font-size: 26px; }
-    p { margin: 0 0 22px; font-size: 14px; }
-    ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-    a, .soon {
+
+    /* Monitor */
+    .monitor {
+      width: min(100%, 540px);
+      margin: 0 auto;
+      padding: 16px 16px 30px;
+      background: #626262;
+      border-radius: 12px 12px 4px 4px;
+      position: relative;
+    }
+    .monitor::after { /* Betriebslämpchen */
+      content: "";
+      position: absolute;
+      right: 20px;
+      bottom: 11px;
+      width: 8px;
+      height: 8px;
+      background: #9ae29b;
+    }
+    .screen {
+      padding: clamp(14px, 5vw, 30px);
+      background: #887ecb;
+      border-radius: 6px;
+    }
+    .crt {
+      min-height: 11.5em;
+      padding: 0.8em;
+      background: #50459b;
+      font-size: clamp(11px, 3.1vw, 16px);
+      line-height: 1.35;
+    }
+    .crt h1, .crt p { margin: 0; font-size: inherit; }
+    .crt h1 { text-align: center; }
+    .crt .sub { text-align: center; margin-bottom: 1.35em; }
+    #prompt { white-space: pre-wrap; }
+    .cursor {
+      display: inline-block;
+      width: 0.6em;
+      height: 1em;
+      vertical-align: text-bottom;
+      background: #887ecb;
+      animation: blink 1s steps(1) infinite;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .cursor { animation: none; } }
+    .stand {
+      width: 180px;
+      max-width: 50%;
+      height: 14px;
+      margin: 0 auto;
+      background: #626262;
+      border-bottom: 4px solid #000;
+    }
+
+    /* Schreibtisch mit Rechner und Kassetten */
+    .desk {
+      padding: 0 clamp(8px, 3vw, 28px) 28px;
+      background: #a1683c;
+      border-top: 6px solid #6d5412;
+    }
+    .computer {
+      width: min(100%, 600px);
+      margin: -4px auto 0;
+      padding: 10px 14px 14px;
+      background: #adadad;
+      border-bottom: 10px solid #898989;
+      border-radius: 6px 6px 14px 14px;
+    }
+    .badge {
       display: flex;
       justify-content: space-between;
-      gap: 12px;
-      padding: 12px 14px;
-      font-size: 15px;
-      text-decoration: none;
+      align-items: center;
+      margin-bottom: 8px;
+      color: #626262;
+      font-size: 11px;
+      letter-spacing: 1px;
     }
-    a { color: #000; background: #887ecb; }
-    a:hover, a:focus-visible { background: #fff; outline: none; }
-    .soon { color: #626262; border: 2px dashed #626262; }
-    small { font-size: 12px; }
+    .led { width: 14px; height: 5px; background: #9f4e44; }
+    .keyboard { display: flex; gap: 14px; }
+    .keys, .fkeys {
+      height: clamp(64px, 17vw, 104px);
+      background-color: #6d5412;
+      /* Fugen in Gehäusefarbe zeichnen das Tastenraster */
+      background-image:
+        linear-gradient(90deg, #adadad 3px, transparent 3px),
+        linear-gradient(#adadad 3px, transparent 3px);
+      border-right: 3px solid #adadad;
+      border-bottom: 3px solid #adadad;
+    }
+    .keys { flex: 1; background-size: calc(100% / 15) 25%; }
+    .fkeys { width: 11%; background-size: 100% 25%; background-color: #898989; }
+    .space {
+      width: 56%;
+      height: clamp(12px, 3.4vw, 20px);
+      margin: 2px 0 0 14%;
+      background: #6d5412;
+    }
+
+    /* Kassetten */
+    .tapes {
+      list-style: none;
+      margin: 26px 0 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+      gap: 18px 12px;
+    }
+    .tape {
+      display: block;
+      max-width: 170px;
+      margin: 0 auto;
+      padding: 6px 6px 0;
+      background: #000;
+      border-radius: 5px;
+      color: #000;
+      text-decoration: none;
+      box-shadow: 0 5px 0 #6d5412;
+      transition: transform 0.12s;
+    }
+    .tape:hover, .tape:focus-visible {
+      transform: translateY(-8px);
+      outline: 3px solid #fff;
+      outline-offset: 2px;
+    }
+    .label {
+      display: block;
+      padding: 5px 4px 6px;
+      background: var(--c);
+      border-radius: 3px;
+      text-align: center;
+    }
+    .no { display: block; font-size: 10px; text-align: left; }
+    .name { display: block; font-size: 12px; padding: 2px 0 6px; }
+    .window {
+      display: flex;
+      justify-content: space-between;
+      width: 74%;
+      margin: 0 auto;
+      padding: 4px 8px;
+      background: #626262;
+      border-radius: 10px;
+    }
+    .window i {
+      width: 16px;
+      height: 16px;
+      background: #000;
+      border: 4px solid #fff;
+      border-radius: 50%;
+    }
+    .foot {
+      display: block;
+      width: 62%;
+      height: 12px;
+      margin: 6px auto 0;
+      background: #626262;
+      border-radius: 4px 4px 0 0;
+    }
   </style>
 </head>
 <body>
-  <main>
-    <h1>Retro-Arcade-Games</h1>
-    <p>Fünf Minuten Pause. Mit Physik.</p>
-    <ul>
-      <li><a href="games/breakout/index.html"><span>Gitterbrecher</span><small>Spielen →</small></a></li>
-      <li><a href="games/pong/index.html"><span>Impulsduell</span><small>Spielen →</small></a></li>
-      <li><a href="games/lander/index.html"><span>Sinkflug</span><small>Spielen →</small></a></li>
-      <li><a href="games/asteroids/index.html"><span>Trümmerfeld</span><small>Spielen →</small></a></li>
-      <li><a href="games/snake/index.html"><span>Kettenreaktion</span><small>Spielen →</small></a></li>
-    </ul>
+  <main class="scene">
+    <div class="monitor">
+      <div class="screen">
+        <div class="crt">
+          <h1>**** Retro-Arcade-Games ****</h1>
+          <p class="sub">Fünf Minuten Pause. Mit Physik.</p>
+          <p id="prompt" aria-live="off">Kassette wählen.
+Ready.
+<span class="cursor"></span></p>
+        </div>
+      </div>
+    </div>
+    <div class="stand"></div>
+
+    <div class="desk">
+      <div class="computer" aria-hidden="true">
+        <div class="badge"><span>Heimcomputer 64</span><span class="led"></span></div>
+        <div class="keyboard"><div class="keys"></div><div class="fkeys"></div></div>
+        <div class="space"></div>
+      </div>
+
+      <nav aria-label="Spiele">
+        <ul class="tapes">
+          <li><a class="tape" style="--c:#c9d487" href="games/breakout/index.html"><span class="label"><span class="no">01 · Seite A</span><span class="name">Gitterbrecher</span><span class="window"><i></i><i></i></span></span><span class="foot"></span></a></li>
+          <li><a class="tape" style="--c:#6abfc6" href="games/pong/index.html"><span class="label"><span class="no">02 · Seite A</span><span class="name">Impulsduell</span><span class="window"><i></i><i></i></span></span><span class="foot"></span></a></li>
+          <li><a class="tape" style="--c:#9ae29b" href="games/lander/index.html"><span class="label"><span class="no">03 · Seite A</span><span class="name">Sinkflug</span><span class="window"><i></i><i></i></span></span><span class="foot"></span></a></li>
+          <li><a class="tape" style="--c:#cb7e75" href="games/asteroids/index.html"><span class="label"><span class="no">04 · Seite A</span><span class="name">Trümmerfeld</span><span class="window"><i></i><i></i></span></span><span class="foot"></span></a></li>
+          <li><a class="tape" style="--c:#adadad" href="games/snake/index.html"><span class="label"><span class="no">05 · Seite A</span><span class="name">Kettenreaktion</span><span class="window"><i></i><i></i></span></span><span class="foot"></span></a></li>
+        </ul>
+      </nav>
+    </div>
   </main>
+
+  <script>
+    // Der Bildschirm zeigt den Ladebefehl zur Kassette unter dem Zeiger (oder im Tastaturfokus).
+    const prompt = document.getElementById('prompt');
+    const idle = prompt.innerHTML;
+    const cursor = '<span class="cursor"></span>';
+    for (const tape of document.querySelectorAll('.tape')) {
+      const name = tape.querySelector('.name').textContent;
+      const show = () => { prompt.innerHTML = `Load "${name}"\nSuche ${name}\n${cursor}`; };
+      const reset = () => { prompt.innerHTML = idle; };
+      tape.addEventListener('pointerenter', show);
+      tape.addEventListener('focus', show);
+      tape.addEventListener('pointerleave', reset);
+      tape.addEventListener('blur', reset);
+    }
+  </script>
 </body>
 </html>
